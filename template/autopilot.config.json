@@ -1,0 +1,16 @@
+{
+  "business": "",
+  "language": "ms",
+  "timezone": "Asia/Kuala_Lumpur",
+  "publisher": "postiz",
+  "approval": "manual",
+  "cadence": {
+    "postsPerWeek": 5,
+    "days": ["mon", "tue", "wed", "thu", "fri"],
+    "time": "09:00"
+  },
+  "postiz": {
+    "baseUrl": "https://api.postiz.com"
+  },
+  "channels": {}
+}
