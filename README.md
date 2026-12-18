@@ -53,6 +53,7 @@ Claude akan temubual bisnes (10 minit), sambungkan Postiz, uji satu post, dan hi
 | `/content-create` | Tulis semua caption dari plan, atau dari topik yang anda beri |
 | `/content-publish` | Hantar semua post `approved` ke Postiz |
 | `/content-report` | Laporan bulanan untuk klien |
+| `/content-dashboard` | Dashboard semua klien dalam satu halaman |
 
 **Approval:** `"approval": "manual"` (default) — tiada apa keluar sebelum ditanda `approved`. Tukar ke `"auto"` bila klien dah yakin, dan sistem jalan 100% sendiri.
 
@@ -67,6 +68,19 @@ Claude akan temubual bisnes (10 minit), sambungkan Postiz, uji satu post, dan hi
 | **Cloud** (claude.ai/code) | Satu repo GitHub peribadi untuk setiap klien | Scheduled task di Claude Code dengan prompt `/content-weekly` — jalan walaupun komputer tutup |
 
 API key Postiz disimpan dalam `.env` (local) atau sebagai network secret untuk `api.postiz.com` (cloud). Tidak pernah di-commit.
+
+---
+
+## Dashboard
+
+`/content-dashboard` (atau `node .autopilot/dashboard.mjs`) hasilkan `dashboard.html`. Buka dalam browser.
+
+- **Semua klien dalam satu paparan** bila folder klien berada di bawah folder yang sama (contoh `~/ContentAutopilot/`). Dashboard disimpan di folder induk tu.
+- Status setiap klien: 🟢 lancar, 🟠 perlu tindakan, 🔴 masalah. Ia mengesan post gagal, draf yang belum approve, setup yang belum lengkap, larian mingguan yang tak jalan, dan minggu yang tiada post.
+- Senarai post gagal berserta ralatnya.
+- Kalendar 14 hari untuk semua klien.
+
+Dashboard dijana semula setiap kali larian mingguan siap. Tak perlukan server atau langganan.
 
 ---
 
@@ -114,4 +128,5 @@ node .autopilot/postiz.mjs channels --write   # simpan channel ke config
 node .autopilot/postiz.mjs publish --dry-run  # lihat apa yang akan dihantar
 node .autopilot/postiz.mjs publish            # hantar semua yang approved
 node .autopilot/postiz.mjs status             # kiraan ikut status
+node .autopilot/dashboard.mjs                 # jana dashboard.html
 ```

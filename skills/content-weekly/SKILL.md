@@ -13,5 +13,6 @@ This often runs with nobody watching. Do not ask questions; make sensible choice
 4. If `approval` is `auto`: do `/content-publish`.
    If `manual`: do not publish. Also publish any older posts that someone already set to `approved` and that have not been sent.
 5. Write `reports/weekly-<YYYY-MM-DD>.md`: posts written, posts waiting for approval, posts scheduled, failures, and the exact next action for the owner.
-6. If this folder is a git repo: `git add content reports` and commit `content: weekly run <date>`. In a cloud session, push to the branch you were given.
-7. Final reply: the same short summary as the report.
+6. Refresh the dashboard: `node .autopilot/dashboard.mjs`.
+7. If this folder is a git repo: `git add content reports` and commit `content: weekly run <date>`. In a cloud session, push to the branch you were given.
+8. Final reply: the same short summary as the report.

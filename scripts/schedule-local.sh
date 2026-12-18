@@ -19,7 +19,7 @@ fi
 [ -n "$CLAUDE_BIN" ] || { echo "claude command not found in PATH"; exit 1; }
 
 WHEN="${1:-45 8 * * 1}"
-CMD="cd \"$WS\" && PATH=\"$PATH\" \"$CLAUDE_BIN\" -p \"/content-weekly\" --allowedTools \"Read,Write,Edit,Glob,Grep,Bash(node .autopilot/postiz.mjs:*),Bash(git add:*),Bash(git commit:*)\" >> .autopilot/weekly.log 2>&1"
+CMD="cd \"$WS\" && PATH=\"$PATH\" \"$CLAUDE_BIN\" -p \"/content-weekly\" --allowedTools \"Read,Write,Edit,Glob,Grep,Bash(node .autopilot/postiz.mjs:*),Bash(node .autopilot/dashboard.mjs:*),Bash(git add:*),Bash(git commit:*)\" >> .autopilot/weekly.log 2>&1"
 
 ( crontab -l 2>/dev/null | grep -vF "$TAG"; echo "$WHEN $CMD $TAG" ) | crontab -
 echo "Scheduled /content-weekly at cron \"$WHEN\" for $WS"

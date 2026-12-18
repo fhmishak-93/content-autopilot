@@ -1,0 +1,236 @@
+#!/usr/bin/env node
+// Content Autopilot — dashboard. No dependencies, Node 18+.
+//
+//   node .autopilot/dashboard.mjs [folder]
+//
+// Scans [folder] and its sub-folders for workspaces (folders with
+// autopilot.config.json) and writes dashboard.html into [folder].
+// Without [folder]: from inside a workspace, it uses the parent folder when
+// that holds several workspaces (agency view), else this workspace alone.
+
+import fs from 'node:fs';
+import path from 'node:path';
+
+const DAY = 86_400_000;
+const isWs = (d) => fs.existsSync(path.join(d, 'autopilot.config.json'));
+
+function pickRoot(arg) {
+  if (arg) return path.resolve(arg);
+  const cwd = process.cwd();
+  if (!isWs(cwd)) return cwd;
+  const parent = path.dirname(cwd);
+  const siblings = fs.readdirSync(parent, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && isWs(path.join(parent, e.name)));
+  return siblings.length > 1 ? parent : cwd;
+}
+
+function findWorkspaces(root) {
+  const found = isWs(root) ? [root] : [];
+  for (const e of fs.readdirSync(root, { withFileTypes: true })) {
+    const d = path.join(root, e.name);
+    if (e.isDirectory() && !e.name.startsWith('.') && isWs(d)) found.push(d);
+  }
+  return found;
+}
+
+function parseFront(file) {
+  const raw = fs.readFileSync(file, 'utf8');
+  const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  if (!m) return null;
+  const meta = {};
+  for (const line of m[1].split(/\r?\n/)) {
+    const kv = line.match(/^([A-Za-z_][\w-]*)\s*:\s*(.*)$/);
+    if (!kv) continue;
+    let v = kv[2].trim();
+    if (v.startsWith('[') && v.endsWith(']')) v = v.slice(1, -1).split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+    else v = v.replace(/^["']|["']$/g, '');
+    meta[kv[1]] = v;
+  }
+  return { meta, body: m[2].trim() };
+}
+
+function readWorkspace(dir, now) {
+  let cfg = {};
+  try { cfg = JSON.parse(fs.readFileSync(path.join(dir, 'autopilot.config.json'), 'utf8')); } catch {}
+  const name = cfg.business || path.basename(dir);
+  const postsDir = path.join(dir, 'content', 'posts');
+  const posts = [];
+  if (fs.existsSync(postsDir)) {
+    for (const f of fs.readdirSync(postsDir).filter((x) => x.endsWith('.md'))) {
+      const p = parseFront(path.join(postsDir, f));
+      if (!p || !p.meta.status || p.meta.status === 'example') continue;
+      const date = new Date(p.meta.date);
+      posts.push({
+        client: name,
+        file: f,
+        status: p.meta.status,
+        date: isNaN(date) ? null : date,
+        channels: [].concat(p.meta.channels || []),
+        hook: p.body.split('\n').find((l) => l.trim()) || '',
+        error: p.meta.error || '',
+      });
+    }
+  }
+
+  // Last weekly run: newest reports/weekly-*.md, else the scheduler log.
+  let lastRun = null;
+  const rep = path.join(dir, 'reports');
+  if (fs.existsSync(rep)) {
+    for (const f of fs.readdirSync(rep).filter((x) => /^weekly-.*\.md$/.test(x))) {
+      const t = fs.statSync(path.join(rep, f)).mtime;
+      if (!lastRun || t > lastRun) lastRun = t;
+    }
+  }
+  const log = path.join(dir, '.autopilot', 'weekly.log');
+  if (!lastRun && fs.existsSync(log)) lastRun = fs.statSync(log).mtime;
+
+  let brandFilled = false;
+  try {
+    const b = fs.readFileSync(path.join(dir, 'brand.md'), 'utf8');
+    brandFilled = /-[ \t]*Name:[ \t]*\S/.test(b);
+  } catch {}
+  const channels = Object.keys(cfg.channels || {});
+
+  const weekStart = startOfWeek(now);
+  const in7 = new Date(now.getTime() + 7 * DAY);
+  const c = (s) => posts.filter((p) => p.status === s);
+  const stats = {
+    thisWeek: posts.filter((p) => p.date && p.date >= weekStart && p.date < new Date(weekStart.getTime() + 7 * DAY)).length,
+    draft: c('draft').length,
+    approved: c('approved').length,
+    upcoming: posts.filter((p) => p.status === 'scheduled' && p.date && p.date >= now).length,
+    next7: posts.filter((p) => ['scheduled', 'approved', 'draft'].includes(p.status) && p.date && p.date >= now && p.date < in7).length,
+    failed: c('failed').length,
+  };
+
+  // Health: what the owner should look at first.
+  const issues = [];
+  let level = 'ok';
+  const flag = (lvl, msg) => {
+    issues.push({ lvl, msg });
+    if (lvl === 'bad' || level === 'ok') level = lvl;
+  };
+  if (!brandFilled || !channels.length) flag('bad', 'Setup belum lengkap (jalankan /autopilot-setup)');
+  if (stats.failed) flag('bad', `${stats.failed} post gagal`);
+  if (lastRun && now - lastRun > 8 * DAY) flag('bad', `Larian mingguan terakhir ${Math.floor((now - lastRun) / DAY)} hari lepas`);
+  if (!lastRun && brandFilled) flag('warn', 'Larian mingguan belum pernah jalan');
+  const urgentDrafts = posts.filter((p) => p.status === 'draft' && p.date && p.date - now < 2 * DAY && p.date >= now).length;
+  if (urgentDrafts) flag('warn', `${urgentDrafts} draf keluar dalam 48 jam tapi belum approve`);
+  else if (stats.draft) flag('warn', `${stats.draft} draf menunggu approval`);
+  if (stats.approved) flag('warn', `${stats.approved} approved tapi belum dihantar (/content-publish)`);
+  if (brandFilled && channels.length && !stats.next7) flag('warn', 'Tiada post untuk 7 hari akan datang');
+
+  return { dir, name, cfg, channels, posts, stats, lastRun, level, issues };
+}
+
+function startOfWeek(d) {
+  const x = new Date(d); x.setHours(0, 0, 0, 0);
+  x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+  return x;
+}
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const DAYS = ['Ahd', 'Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab'];
+const fmtDay = (d) => `${DAYS[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`;
+const fmtTime = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+const ago = (d, now) => {
+  if (!d) return 'belum pernah';
+  const days = Math.floor((now - d) / DAY);
+  return days <= 0 ? 'hari ini' : days === 1 ? 'semalam' : `${days} hari lepas`;
+};
+const STATUS = { draft: 'Draf', approved: 'Approved', scheduled: 'Dijadual', failed: 'Gagal', posted: 'Dah keluar' };
+const LEVEL = { ok: 'Lancar', warn: 'Perlu tindakan', bad: 'Masalah' };
+
+function render(root, list, now) {
+  const tot = (k) => list.reduce((a, w) => a + w.stats[k], 0);
+  const order = { bad: 0, warn: 1, ok: 2 };
+  list.sort((a, b) => order[a.level] - order[b.level] || a.name.localeCompare(b.name));
+  const multi = list.length > 1;
+
+  const rows = list.map((w) => `
+    <tr>
+      <td><span class="dot ${w.level}" title="${LEVEL[w.level]}"></span><strong>${esc(w.name)}</strong>
+        <div class="sub">${esc(w.channels.join(', ') || 'tiada channel')} · ${w.cfg.approval === 'auto' ? 'auto' : 'manual'} approval</div></td>
+      <td class="num">${w.stats.thisWeek}</td>
+      <td class="num ${w.stats.draft ? 'hl' : ''}">${w.stats.draft}</td>
+      <td class="num">${w.stats.upcoming}</td>
+      <td class="num ${w.stats.failed ? 'bad-t' : ''}">${w.stats.failed}</td>
+      <td>${ago(w.lastRun, now)}</td>
+      <td class="issues">${w.issues.length ? w.issues.map((i) => `<div class="${i.lvl}-t">${esc(i.msg)}</div>`).join('') : '<span class="muted">—</span>'}</td>
+    </tr>`).join('');
+
+  // Calendar: next 14 days.
+  const today = new Date(now); today.setHours(0, 0, 0, 0);
+  const all = list.flatMap((w) => w.posts).filter((p) => p.date && p.date >= today && p.date < new Date(today.getTime() + 14 * DAY));
+  const cal = Array.from({ length: 14 }, (_, i) => {
+    const d = new Date(today.getTime() + i * DAY);
+    const items = all.filter((p) => p.date.toDateString() === d.toDateString()).sort((a, b) => a.date - b.date);
+    return `<div class="day ${i === 0 ? 'today' : ''} ${[0, 6].includes(d.getDay()) ? 'wknd' : ''}">
+      <div class="dh">${i === 0 ? 'Hari ini' : fmtDay(d)}</div>
+      ${items.map((p) => `<div class="item s-${esc(p.status)}" title="${esc(p.hook)}">
+        <span class="t">${fmtTime(p.date)}</span> ${multi ? `<b>${esc(p.client)}</b> · ` : ''}${esc(p.channels.join(', '))}
+        <div class="hook">${esc(p.hook.slice(0, 70))}</div></div>`).join('') || '<div class="empty">—</div>'}
+    </div>`;
+  }).join('');
+
+  const failed = list.flatMap((w) => w.posts.filter((p) => p.status === 'failed').map((p) => ({ ...p, dir: w.dir })));
+  const failedHtml = failed.length ? `<section><h2>Post gagal</h2><table><thead><tr><th>Klien</th><th>Fail</th><th>Ralat</th></tr></thead><tbody>
+    ${failed.map((p) => `<tr><td>${esc(p.client)}</td><td><code>${esc(p.file)}</code></td><td class="bad-t">${esc(p.error.slice(0, 200))}</td></tr>`).join('')}
+    </tbody></table><p class="muted">Betulkan: buka folder klien dalam Claude Code dan jalankan /content-publish — ia cuba betulkan dan hantar semula.</p></section>` : '';
+
+  return `<!DOCTYPE html>
+<html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Content Autopilot — Dashboard</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1a1d23; --muted:#6b7280; --line:#e5e7eb;
+          --ok:#16a34a; --warn:#d97706; --bad:#dc2626; --accent:#2563eb; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --card:#181b21; --ink:#e8eaee; --muted:#9aa1ad; --line:#2a2e36; } }
+  * { box-sizing:border-box } body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink) }
+  main { max-width:1200px; margin:0 auto; padding:24px 16px 48px }
+  header { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px; margin-bottom:16px }
+  h1 { font-size:20px; margin:0 } h2 { font-size:15px; margin:0 0 10px }
+  .muted, .sub { color:var(--muted) } .sub { font-size:12px; margin-top:2px; padding-left:16px }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:16px }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px }
+  .kpi .v { font-size:24px; font-weight:650; font-variant-numeric:tabular-nums } .kpi .l { color:var(--muted); font-size:12px }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:16px; overflow-x:auto }
+  table { width:100%; border-collapse:collapse } th, td { text-align:left; padding:8px; border-top:1px solid var(--line); vertical-align:top }
+  th { border-top:0; color:var(--muted); font-weight:500; font-size:12px } .num { text-align:right; font-variant-numeric:tabular-nums }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px } .dot.ok{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.bad{background:var(--bad)}
+  .ok-t{color:var(--ok)} .warn-t{color:var(--warn)} .bad-t{color:var(--bad)} .hl{color:var(--warn); font-weight:600} .issues div{font-size:13px}
+  .cal { display:grid; grid-template-columns:repeat(7,minmax(130px,1fr)); gap:6px }
+  .day { border:1px solid var(--line); border-radius:8px; padding:6px; min-height:90px } .day.wknd{opacity:.85} .day.today{border-color:var(--accent)}
+  .dh { font-size:12px; color:var(--muted); margin-bottom:4px } .today .dh{color:var(--accent); font-weight:600}
+  .item { font-size:12px; border-left:3px solid var(--muted); padding:3px 6px; margin-bottom:4px; background:var(--bg); border-radius:4px }
+  .item .t{font-variant-numeric:tabular-nums; color:var(--muted)} .item .hook{color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .s-scheduled,.s-posted{border-color:var(--ok)} .s-approved{border-color:var(--accent)} .s-draft{border-color:var(--warn)} .s-failed{border-color:var(--bad)}
+  .legend span{margin-right:12px; font-size:12px} .legend i{display:inline-block; width:10px; height:3px; margin-right:4px; vertical-align:middle}
+  .empty{color:var(--line)} code{font-size:12px}
+</style></head><body><main>
+<header><h1>Content Autopilot${multi ? ` — ${list.length} klien` : ` — ${esc(list[0]?.name || '')}`}</h1>
+<span class="muted">Dikemaskini ${fmtDay(now)} ${fmtTime(now)} · ${esc(root)}</span></header>
+<div class="kpis">
+  <div class="kpi"><div class="v">${list.filter((w) => w.level !== 'ok').length}</div><div class="l">Klien perlu tindakan</div></div>
+  <div class="kpi"><div class="v">${tot('thisWeek')}</div><div class="l">Post minggu ini</div></div>
+  <div class="kpi"><div class="v ${tot('draft') ? 'hl' : ''}">${tot('draft')}</div><div class="l">Menunggu approval</div></div>
+  <div class="kpi"><div class="v">${tot('upcoming')}</div><div class="l">Dijadual akan datang</div></div>
+  <div class="kpi"><div class="v ${tot('failed') ? 'bad-t' : ''}">${tot('failed')}</div><div class="l">Gagal</div></div>
+</div>
+<section><h2>Klien</h2><table><thead><tr><th>Klien</th><th class="num">Minggu ini</th><th class="num">Draf</th><th class="num">Dijadual</th><th class="num">Gagal</th><th>Larian mingguan</th><th>Perlu dibuat</th></tr></thead>
+<tbody>${rows || '<tr><td colspan="7" class="muted">Tiada workspace dijumpai.</td></tr>'}</tbody></table></section>
+${failedHtml}
+<section><h2>Kalendar 14 hari</h2>
+<div class="legend"><span><i style="background:var(--ok)"></i>Dijadual</span><span><i style="background:var(--accent)"></i>Approved</span><span><i style="background:var(--warn)"></i>Draf</span><span><i style="background:var(--bad)"></i>Gagal</span></div><br>
+<div class="cal">${cal}</div></section>
+<p class="muted">Halaman ini statik. Jana semula: <code>node .autopilot/dashboard.mjs</code> atau /content-dashboard. Ia juga dijana semula setiap larian mingguan.</p>
+</main></body></html>`;
+}
+
+const root = pickRoot(process.argv[2]);
+if (!fs.existsSync(root)) { console.error(`ERROR: folder not found: ${root}`); process.exit(1); }
+const now = new Date();
+const list = findWorkspaces(root).map((d) => readWorkspace(d, now));
+const out = path.join(root, 'dashboard.html');
+fs.writeFileSync(out, render(root, list, now));
+console.log(`Dashboard: ${out}`);
+for (const w of list) console.log(`  ${w.level === 'ok' ? 'OK  ' : w.level === 'warn' ? 'WARN' : 'BAD '} ${w.name}${w.issues.length ? ' — ' + w.issues.map((i) => i.msg).join('; ') : ''}`);

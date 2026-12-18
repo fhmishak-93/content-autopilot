@@ -2,6 +2,7 @@
   "permissions": {
     "allow": [
       "Bash(node .autopilot/postiz.mjs:*)",
+      "Bash(node .autopilot/dashboard.mjs:*)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
       "Read",
