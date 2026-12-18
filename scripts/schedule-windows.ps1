@@ -27,7 +27,7 @@ $runner = Join-Path $ws ".autopilot\run-weekly.cmd"
 @"
 @echo off
 cd /d "$ws"
-"$claude" -p "/content-weekly" --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node .autopilot/postiz.mjs:*),Bash(node .autopilot/dashboard.mjs:*),Bash(git add:*),Bash(git commit:*)" >> ".autopilot\weekly.log" 2>&1
+"$claude" -p "/content-weekly" --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node .autopilot/postiz.mjs:*),Bash(node .autopilot/dashboard.mjs:*),Bash(git add:*),Bash(git commit:*),mcp__claude-artifacts__get_artifact,mcp__claude-artifacts__list_artifacts,mcp__claude-artifacts__publish_files" >> ".autopilot\weekly.log" 2>&1
 "@ | Set-Content -Encoding ASCII $runner
 
 schtasks /Create /TN $name /TR "`"$runner`"" /SC WEEKLY /D $Day /ST $Time /F

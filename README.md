@@ -83,6 +83,8 @@ API key Postiz disimpan dalam `.env` (local) atau sebagai network secret untuk `
 
 Dashboard dijana semula setiap kali larian mingguan siap. Tak perlukan server atau langganan.
 
+**Di telefon:** kalau Claude Code anda ada connector artifacts claude.ai, dashboard juga dikemaskini ke satu halaman peribadi di claude.ai (link yang sama setiap minggu, hanya anda boleh buka). Buka melalui app Claude atau browser.
+
 ---
 
 ## Struktur workspace (satu bisnes)

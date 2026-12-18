@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Content Autopilot — dashboard. No dependencies, Node 18+.
 //
-//   node .autopilot/dashboard.mjs [folder]
+//   node .autopilot/dashboard.mjs [folder] [--note "text"] [--out file.html]
 //
 // Scans [folder] and its sub-folders for workspaces (folders with
 // autopilot.config.json) and writes dashboard.html into [folder].
@@ -149,7 +149,7 @@ const num = (n) => (n === null || n === undefined ? '—' : Number(n).toLocaleSt
 const signed = (n) => (n === null || n === undefined ? '—' : (n > 0 ? '+' : '') + num(n));
 const LEVEL = { ok: 'Lancar', warn: 'Perlu tindakan', bad: 'Masalah' };
 
-function render(root, list, now) {
+function render(root, list, now, note) {
   const tot = (k) => list.reduce((a, w) => a + w.stats[k], 0);
   const withA = list.filter((w) => w.analytics);
   const aTot = (k) => (withA.length ? withA.reduce((a, w) => a + (w.analytics.totals?.[k] || 0), 0) : null);
@@ -165,13 +165,13 @@ function render(root, list, now) {
     <tr>
       <td><span class="dot ${w.level}" title="${LEVEL[w.level]}"></span><strong>${esc(w.name)}</strong>
         <div class="sub">${esc(w.channels.join(', ') || 'tiada channel')} · ${w.cfg.approval === 'auto' ? 'auto' : 'manual'} approval</div></td>
-      <td class="num" title="${esc(perChannel(w, 'views'))}">${num(w.analytics?.totals?.views ?? null)}</td>
-      <td class="num ${w.analytics?.totals?.followers > 0 ? 'ok-t' : ''}" title="${esc(perChannel(w, 'followers'))}">${signed(w.analytics?.totals?.followers ?? null)}</td>
-      <td class="num">${w.stats.thisWeek}</td>
-      <td class="num ${w.stats.draft ? 'hl' : ''}">${w.stats.draft}</td>
-      <td class="num">${w.stats.upcoming}</td>
-      <td class="num ${w.stats.failed ? 'bad-t' : ''}">${w.stats.failed}</td>
-      <td>${ago(w.lastRun, now)}</td>
+      <td class="num" data-l="Views ${aDays}h" title="${esc(perChannel(w, 'views'))}">${num(w.analytics?.totals?.views ?? null)}</td>
+      <td class="num ${w.analytics?.totals?.followers > 0 ? 'ok-t' : ''}" data-l="Followers ${aDays}h" title="${esc(perChannel(w, 'followers'))}">${signed(w.analytics?.totals?.followers ?? null)}</td>
+      <td class="num" data-l="Minggu ini">${w.stats.thisWeek}</td>
+      <td class="num ${w.stats.draft ? 'hl' : ''}" data-l="Draf">${w.stats.draft}</td>
+      <td class="num" data-l="Dijadual">${w.stats.upcoming}</td>
+      <td class="num ${w.stats.failed ? 'bad-t' : ''}" data-l="Gagal">${w.stats.failed}</td>
+      <td data-l="Larian mingguan">${ago(w.lastRun, now)}</td>
       <td class="issues">${w.issues.length ? w.issues.map((i) => `<div class="${i.lvl}-t">${esc(i.msg)}</div>`).join('') : '<span class="muted">—</span>'}</td>
     </tr>`).join('');
 
@@ -196,12 +196,14 @@ function render(root, list, now) {
 
   return `<!DOCTYPE html>
 <html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Content Autopilot — Dashboard</title>
+<title>Content Autopilot dashboard</title>
+<meta name="claude:search" content="Dashboard pemantauan Content Autopilot untuk agensi media sosial: status setiap klien, views dan followers baru 30 hari, post menunggu approval, post gagal dan kalendar post 14 hari. Paparan kad angka, jadual klien dan kalendar berwarna ikut status.">
 <style>
-  :root { --bg:#f6f7f9; --card:#fff; --ink:#1a1d23; --muted:#6b7280; --line:#e5e7eb;
-          --ok:#16a34a; --warn:#d97706; --bad:#dc2626; --accent:#2563eb; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --card:#181b21; --ink:#e8eaee; --muted:#9aa1ad; --line:#2a2e36; } }
-  * { box-sizing:border-box } body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink) }
+  :root { color-scheme:light dark; --bg:light-dark(#f6f7f9,#0f1115); --card:light-dark(#fff,#181b21); --ink:light-dark(#1a1d23,#e8eaee);
+          --muted:light-dark(#6b7280,#9aa1ad); --line:light-dark(#e5e7eb,#2a2e36);
+          --ok:light-dark(#15803d,#4ade80); --warn:light-dark(#b45309,#fbbf24); --bad:light-dark(#dc2626,#f87171); --accent:light-dark(#2563eb,#60a5fa); }
+  :root[data-theme=light]{color-scheme:light} :root[data-theme=dark]{color-scheme:dark}
+  * { box-sizing:border-box; min-width:0 } body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink) }
   main { max-width:1200px; margin:0 auto; padding:24px 16px 48px }
   header { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px; margin-bottom:16px }
   h1 { font-size:20px; margin:0 } h2 { font-size:15px; margin:0 0 10px }
@@ -221,10 +223,17 @@ function render(root, list, now) {
   .item .t{font-variant-numeric:tabular-nums; color:var(--muted)} .item .hook{color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .s-scheduled,.s-posted{border-color:var(--ok)} .s-approved{border-color:var(--accent)} .s-draft{border-color:var(--warn)} .s-failed{border-color:var(--bad)}
   .legend span{margin-right:12px; font-size:12px} .legend i{display:inline-block; width:10px; height:3px; margin-right:4px; vertical-align:middle}
-  .empty{color:var(--line)} code{font-size:12px}
+  .empty{color:var(--line)} code{font-size:12px; overflow-wrap:anywhere} .note{background:var(--card); border:1px dashed var(--warn); border-radius:8px; padding:8px 12px; margin-bottom:12px; font-size:13px}
+  @media (max-width:700px) {
+    .cal { grid-template-columns:1fr } .day { min-height:0 } .day:has(.empty) { display:none }
+    .clients thead { display:none } .clients tr { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px 8px; padding:10px 0; border-top:1px solid var(--line) }
+    .clients td { border:0; padding:2px 0; text-align:left } .clients td:first-child, .clients td.issues { grid-column:1/-1 }
+    .clients td[data-l]::before { content:attr(data-l); display:block; font-size:11px; color:var(--muted) } .sub { padding-left:0 }
+  }
 </style></head><body><main>
 <header><h1>Content Autopilot${multi ? ` — ${list.length} klien` : ` — ${esc(list[0]?.name || '')}`}</h1>
-<span class="muted">Dikemaskini ${fmtDay(now)} ${fmtTime(now)} · ${esc(root)}</span></header>
+<span class="muted">Dikemaskini ${fmtDay(now)} ${fmtTime(now)}${note ? '' : ` · ${esc(root)}`}</span></header>
+${note ? `<div class="note">${esc(note)}</div>` : ''}
 <div class="kpis">
   <div class="kpi big"><div class="v">${num(aTot('views'))}</div><div class="l">Views dijana · ${aDays} hari${withA.length < list.length ? ` · ${withA.length}/${list.length} klien ada data` : ''}</div></div>
   <div class="kpi big"><div class="v ok-t">${signed(aTot('followers'))}</div><div class="l">Followers baru · ${aDays} hari</div></div>
@@ -234,7 +243,7 @@ function render(root, list, now) {
   <div class="kpi"><div class="v">${tot('upcoming')}</div><div class="l">Dijadual akan datang</div></div>
   <div class="kpi"><div class="v ${tot('failed') ? 'bad-t' : ''}">${tot('failed')}</div><div class="l">Gagal</div></div>
 </div>
-<section><h2>Klien</h2><table><thead><tr><th>Klien</th><th class="num">Views ${aDays}h</th><th class="num">Followers ${aDays}h</th><th class="num">Minggu ini</th><th class="num">Draf</th><th class="num">Dijadual</th><th class="num">Gagal</th><th>Larian mingguan</th><th>Perlu dibuat</th></tr></thead>
+<section><h2>Klien</h2><table class="clients"><thead><tr><th>Klien</th><th class="num">Views ${aDays}h</th><th class="num">Followers ${aDays}h</th><th class="num">Minggu ini</th><th class="num">Draf</th><th class="num">Dijadual</th><th class="num">Gagal</th><th>Larian mingguan</th><th>Perlu dibuat</th></tr></thead>
 <tbody>${rows || '<tr><td colspan="9" class="muted">Tiada workspace dijumpai.</td></tr>'}</tbody></table></section>
 ${failedHtml}
 <section><h2>Kalendar 14 hari</h2>
@@ -245,11 +254,16 @@ ${failedHtml}
 </main></body></html>`;
 }
 
-const root = pickRoot(process.argv[2]);
+// Options: --note "text" shows a banner (e.g. sample data); --out file.html
+const argv = process.argv.slice(2);
+const opt = (k) => { const i = argv.indexOf(k); if (i < 0) return null; const v = argv[i + 1]; argv.splice(i, 2); return v; };
+const note = opt('--note');
+const outArg = opt('--out');
+const root = pickRoot(argv[0]);
 if (!fs.existsSync(root)) { console.error(`ERROR: folder not found: ${root}`); process.exit(1); }
 const now = new Date();
 const list = findWorkspaces(root).map((d) => readWorkspace(d, now));
-const out = path.join(root, 'dashboard.html');
-fs.writeFileSync(out, render(root, list, now));
+const out = outArg ? path.resolve(outArg) : path.join(root, 'dashboard.html');
+fs.writeFileSync(out, render(root, list, now, note));
 console.log(`Dashboard: ${out}`);
 for (const w of list) console.log(`  ${w.level === 'ok' ? 'OK  ' : w.level === 'warn' ? 'WARN' : 'BAD '} ${w.name}${w.issues.length ? ' — ' + w.issues.map((i) => i.msg).join('; ') : ''}`);

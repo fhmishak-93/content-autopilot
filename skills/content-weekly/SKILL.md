@@ -14,6 +14,6 @@ This often runs with nobody watching. Do not ask questions; make sensible choice
    If `manual`: do not publish. Also publish any older posts that someone already set to `approved` and that have not been sent.
 5. Write `reports/weekly-<YYYY-MM-DD>.md`: posts written, posts waiting for approval, posts scheduled, failures, and the exact next action for the owner.
 6. If `publisher` is `postiz`: `node .autopilot/postiz.mjs analytics --days 30` (views & followers). A failure here never stops the run.
-7. Refresh the dashboard: `node .autopilot/dashboard.mjs`.
+7. Refresh the dashboard: `node .autopilot/dashboard.mjs`, then update the phone view as in the /content-dashboard skill (skip silently if the artifact tools are unavailable).
 8. If this folder is a git repo: `git add content reports` and commit `content: weekly run <date>`. In a cloud session, push to the branch you were given.
 9. Final reply: the same short summary as the report.

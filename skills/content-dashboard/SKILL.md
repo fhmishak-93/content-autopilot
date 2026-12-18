@@ -11,4 +11,10 @@ description: Build or refresh the monitoring dashboard - one HTML page with ever
 3. Summarise in 3-5 lines what needs attention, from the script's output, worst first (failed posts, setup incomplete, weekly run not running, drafts waiting).
 4. Offer the fix for each: `/content-publish` for failed or approved posts, "approve semua" for drafts, `/autopilot-setup` for incomplete setup, re-run the scheduler script if the weekly run stopped.
 
-Cloud session: if you have a tool to publish an HTML page privately for the user (an artifact), offer to publish `dashboard.html` so they can open it from their phone. It stays private to them unless they share it.
+## Phone view (claude.ai artifact)
+If the claude-artifacts tools are available in this session (local or cloud), keep the user's private phone dashboard up to date:
+1. Find the artifact: read `.autopilot-dashboard.json` in the folder where `dashboard.html` was written (`{"slug": "..."}`). If there is none, call list_artifacts with query `Content Autopilot dashboard` and use the user's own artifact with that exact title. If there is still none, it is created in step 3.
+2. If one was found: get_artifact to read its current version.
+3. Publish `dashboard.html` as `index.html` with publish_files: with `slug` and `base_version` to update, or with title `Content Autopilot dashboard` and icon `chart` to create. On a version conflict, get_artifact again and retry once.
+4. Save the slug to `.autopilot-dashboard.json` and give the user the link.
+Never change who can see it; it stays private to the user. If the tools are not available, skip this silently in a scheduled run, and in a manual run say the phone view needs the Claude artifacts connector.
