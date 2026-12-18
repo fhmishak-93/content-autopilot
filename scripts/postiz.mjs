@@ -8,6 +8,7 @@
 //   node .autopilot/postiz.mjs publish <file.md>     Schedule one post (must be approved)
 //   node .autopilot/postiz.mjs publish --dry-run     Show what would be sent, send nothing
 //   node .autopilot/postiz.mjs status                Count posts by status
+//   node .autopilot/postiz.mjs analytics [--days 30] Pull views & followers per channel -> reports/analytics.json
 //
 // API key: POSTIZ_API_KEY in .env (or the environment).
 // Base URL: postiz.baseUrl in autopilot.config.json (default https://api.postiz.com).
@@ -248,6 +249,58 @@ async function cmdPublish(cfg, args) {
   if (tally.failed) process.exitCode = 2;
 }
 
+// Postiz returns different metric names per platform. Pick one "views" and one
+// "followers" metric per channel so nothing is counted twice.
+const VIEW_LABELS = ['views', 'media views', 'impressions', 'page impressions', 'page views'];
+const FOLLOWER_LABELS = ['followers', 'follower count', 'page followers', 'subscribers gained', 'organic followers'];
+
+function metricValue(m) {
+  const pts = (m.data || []).map((d) => Number(d.total) || 0);
+  // 'latest' metrics are levels (total followers): growth = last - first.
+  if (m.aggregation === 'latest') return pts.length > 1 ? pts[pts.length - 1] - pts[0] : 0;
+  if (m.total !== undefined && m.total !== null && m.total !== '') return Number(m.total) || 0;
+  if (m.aggregation === 'average') return Math.round(pts.reduce((a, b) => a + b, 0) / (pts.length || 1));
+  return pts.reduce((a, b) => a + b, 0);
+}
+
+function pick(metrics, labels) {
+  for (const want of labels) {
+    const m = metrics.find((x) => String(x.label).toLowerCase() === want);
+    if (m) return { label: m.label, value: metricValue(m) };
+  }
+  return null;
+}
+
+async function cmdAnalytics(cfg, args) {
+  const i = args.indexOf('--days');
+  const days = i >= 0 ? Number(args[i + 1]) || 30 : 30;
+  const call = api(cfg);
+  const out = { fetched_at: new Date().toISOString(), days, channels: {}, totals: { views: 0, followers: 0 } };
+  for (const [key, ch] of Object.entries(cfg.channels || {})) {
+    try {
+      const metrics = await call('GET', `/analytics/${encodeURIComponent(ch.integrationId)}?date=${days}`);
+      const views = pick(metrics || [], VIEW_LABELS);
+      const followers = pick(metrics || [], FOLLOWER_LABELS);
+      out.channels[key] = {
+        views: views?.value ?? null,
+        views_metric: views?.label ?? null,
+        followers: followers?.value ?? null,
+        followers_metric: followers?.label ?? null,
+        all: (metrics || []).map((m) => ({ label: m.label, value: metricValue(m) })),
+      };
+      out.totals.views += views?.value || 0;
+      out.totals.followers += followers?.value || 0;
+      console.log(`  ${key.padEnd(20)} views=${views?.value ?? '-'}  followers=${followers?.value ?? '-'}`);
+    } catch (e) {
+      out.channels[key] = { error: e.message.slice(0, 200) };
+      console.log(`  ${key.padEnd(20)} ERROR ${e.message.slice(0, 120)}`);
+    }
+  }
+  fs.mkdirSync(path.join(ROOT, 'reports'), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, 'reports', 'analytics.json'), JSON.stringify(out, null, 2) + '\n');
+  console.log(`\nLast ${days} days: views=${out.totals.views} followers=${out.totals.followers >= 0 ? '+' : ''}${out.totals.followers} -> reports/analytics.json`);
+}
+
 function cmdStatus() {
   const counts = {};
   for (const f of listPostFiles()) {
@@ -266,8 +319,9 @@ try {
   else if (cmd === 'channels') await cmdChannels(cfg, args.includes('--write'));
   else if (cmd === 'publish') await cmdPublish(cfg, args);
   else if (cmd === 'status') cmdStatus();
+  else if (cmd === 'analytics') await cmdAnalytics(cfg, args);
   else {
-    console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 13).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+    console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 14).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
   }
 } catch (e) {
   die(e.message);

@@ -91,6 +91,10 @@ function readWorkspace(dir, now) {
   } catch {}
   const channels = Object.keys(cfg.channels || {});
 
+  // Views & followers pulled by `postiz.mjs analytics` (weekly run).
+  let analytics = null;
+  try { analytics = JSON.parse(fs.readFileSync(path.join(dir, 'reports', 'analytics.json'), 'utf8')); } catch {}
+
   const weekStart = startOfWeek(now);
   const in7 = new Date(now.getTime() + 7 * DAY);
   const c = (s) => posts.filter((p) => p.status === s);
@@ -119,8 +123,10 @@ function readWorkspace(dir, now) {
   else if (stats.draft) flag('warn', `${stats.draft} draf menunggu approval`);
   if (stats.approved) flag('warn', `${stats.approved} approved tapi belum dihantar (/content-publish)`);
   if (brandFilled && channels.length && !stats.next7) flag('warn', 'Tiada post untuk 7 hari akan datang');
+  const aErr = Object.entries(analytics?.channels || {}).filter(([, v]) => v.error).map(([k]) => k);
+  if (aErr.length) flag('warn', `Analitik gagal: ${aErr.join(', ')}`);
 
-  return { dir, name, cfg, channels, posts, stats, lastRun, level, issues };
+  return { dir, name, cfg, channels, posts, stats, lastRun, level, issues, analytics };
 }
 
 function startOfWeek(d) {
@@ -139,10 +145,18 @@ const ago = (d, now) => {
   return days <= 0 ? 'hari ini' : days === 1 ? 'semalam' : `${days} hari lepas`;
 };
 const STATUS = { draft: 'Draf', approved: 'Approved', scheduled: 'Dijadual', failed: 'Gagal', posted: 'Dah keluar' };
+const num = (n) => (n === null || n === undefined ? '—' : Number(n).toLocaleString('en-US'));
+const signed = (n) => (n === null || n === undefined ? '—' : (n > 0 ? '+' : '') + num(n));
 const LEVEL = { ok: 'Lancar', warn: 'Perlu tindakan', bad: 'Masalah' };
 
 function render(root, list, now) {
   const tot = (k) => list.reduce((a, w) => a + w.stats[k], 0);
+  const withA = list.filter((w) => w.analytics);
+  const aTot = (k) => (withA.length ? withA.reduce((a, w) => a + (w.analytics.totals?.[k] || 0), 0) : null);
+  const aDays = withA[0]?.analytics.days || 30;
+  const perChannel = (w, k) => Object.entries(w.analytics?.channels || {})
+    .filter(([, v]) => v[k] !== null && v[k] !== undefined)
+    .map(([c, v]) => `${c}: ${k === 'followers' ? signed(v[k]) : num(v[k])}`).join(' · ');
   const order = { bad: 0, warn: 1, ok: 2 };
   list.sort((a, b) => order[a.level] - order[b.level] || a.name.localeCompare(b.name));
   const multi = list.length > 1;
@@ -151,6 +165,8 @@ function render(root, list, now) {
     <tr>
       <td><span class="dot ${w.level}" title="${LEVEL[w.level]}"></span><strong>${esc(w.name)}</strong>
         <div class="sub">${esc(w.channels.join(', ') || 'tiada channel')} · ${w.cfg.approval === 'auto' ? 'auto' : 'manual'} approval</div></td>
+      <td class="num" title="${esc(perChannel(w, 'views'))}">${num(w.analytics?.totals?.views ?? null)}</td>
+      <td class="num ${w.analytics?.totals?.followers > 0 ? 'ok-t' : ''}" title="${esc(perChannel(w, 'followers'))}">${signed(w.analytics?.totals?.followers ?? null)}</td>
       <td class="num">${w.stats.thisWeek}</td>
       <td class="num ${w.stats.draft ? 'hl' : ''}">${w.stats.draft}</td>
       <td class="num">${w.stats.upcoming}</td>
@@ -192,7 +208,7 @@ function render(root, list, now) {
   .muted, .sub { color:var(--muted) } .sub { font-size:12px; margin-top:2px; padding-left:16px }
   .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:16px }
   .kpi { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px }
-  .kpi .v { font-size:24px; font-weight:650; font-variant-numeric:tabular-nums } .kpi .l { color:var(--muted); font-size:12px }
+  .kpi.big .v { font-size:30px } .kpi .v { font-size:24px; font-weight:650; font-variant-numeric:tabular-nums } .kpi .l { color:var(--muted); font-size:12px }
   section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:16px; overflow-x:auto }
   table { width:100%; border-collapse:collapse } th, td { text-align:left; padding:8px; border-top:1px solid var(--line); vertical-align:top }
   th { border-top:0; color:var(--muted); font-weight:500; font-size:12px } .num { text-align:right; font-variant-numeric:tabular-nums }
@@ -210,18 +226,21 @@ function render(root, list, now) {
 <header><h1>Content Autopilot${multi ? ` — ${list.length} klien` : ` — ${esc(list[0]?.name || '')}`}</h1>
 <span class="muted">Dikemaskini ${fmtDay(now)} ${fmtTime(now)} · ${esc(root)}</span></header>
 <div class="kpis">
+  <div class="kpi big"><div class="v">${num(aTot('views'))}</div><div class="l">Views dijana · ${aDays} hari${withA.length < list.length ? ` · ${withA.length}/${list.length} klien ada data` : ''}</div></div>
+  <div class="kpi big"><div class="v ok-t">${signed(aTot('followers'))}</div><div class="l">Followers baru · ${aDays} hari</div></div>
   <div class="kpi"><div class="v">${list.filter((w) => w.level !== 'ok').length}</div><div class="l">Klien perlu tindakan</div></div>
   <div class="kpi"><div class="v">${tot('thisWeek')}</div><div class="l">Post minggu ini</div></div>
   <div class="kpi"><div class="v ${tot('draft') ? 'hl' : ''}">${tot('draft')}</div><div class="l">Menunggu approval</div></div>
   <div class="kpi"><div class="v">${tot('upcoming')}</div><div class="l">Dijadual akan datang</div></div>
   <div class="kpi"><div class="v ${tot('failed') ? 'bad-t' : ''}">${tot('failed')}</div><div class="l">Gagal</div></div>
 </div>
-<section><h2>Klien</h2><table><thead><tr><th>Klien</th><th class="num">Minggu ini</th><th class="num">Draf</th><th class="num">Dijadual</th><th class="num">Gagal</th><th>Larian mingguan</th><th>Perlu dibuat</th></tr></thead>
-<tbody>${rows || '<tr><td colspan="7" class="muted">Tiada workspace dijumpai.</td></tr>'}</tbody></table></section>
+<section><h2>Klien</h2><table><thead><tr><th>Klien</th><th class="num">Views ${aDays}h</th><th class="num">Followers ${aDays}h</th><th class="num">Minggu ini</th><th class="num">Draf</th><th class="num">Dijadual</th><th class="num">Gagal</th><th>Larian mingguan</th><th>Perlu dibuat</th></tr></thead>
+<tbody>${rows || '<tr><td colspan="9" class="muted">Tiada workspace dijumpai.</td></tr>'}</tbody></table></section>
 ${failedHtml}
 <section><h2>Kalendar 14 hari</h2>
 <div class="legend"><span><i style="background:var(--ok)"></i>Dijadual</span><span><i style="background:var(--accent)"></i>Approved</span><span><i style="background:var(--warn)"></i>Draf</span><span><i style="background:var(--bad)"></i>Gagal</span></div><br>
 <div class="cal">${cal}</div></section>
+<p class="muted">Views & followers dari analitik Postiz (${aDays} hari terakhir, dikemaskini setiap larian mingguan). Halakan tetikus pada angka untuk pecahan ikut platform. Cara setiap platform mengira berbeza; anggap angka ini sebagai anggaran.</p>
 <p class="muted">Halaman ini statik. Jana semula: <code>node .autopilot/dashboard.mjs</code> atau /content-dashboard. Ia juga dijana semula setiap larian mingguan.</p>
 </main></body></html>`;
 }

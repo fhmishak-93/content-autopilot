@@ -7,7 +7,8 @@ description: Monthly client report - what was planned, written, approved and pub
 
 1. Period: last calendar month unless the user gives one.
 2. Read every file in `content/posts/` dated in that period. Count by `status`, by channel, by pillar. List failures.
-3. If the user gives performance numbers (reach, likes, followers, leads, sales), or a connected analytics tool can provide them, add them. Never invent numbers; if there are none, say "Prestasi: belum disambung" and suggest where to get them (Postiz analytics, Meta Business Suite, TikTok Studio).
+3. If `publisher` is `postiz`, run `node .autopilot/postiz.mjs analytics --days <days in the period>` and use `reports/analytics.json`: total views and new followers, and per channel. Say these are Postiz figures and each platform counts differently.
+   Also if the user gives performance numbers (reach, likes, followers, leads, sales), or a connected analytics tool can provide them, add them. Never invent numbers; if there are none, say "Prestasi: belum disambung" and suggest where to get them (Postiz analytics, Meta Business Suite, TikTok Studio).
 4. Write `reports/report-<YYYY-MM>.md` in the config language, short and client-friendly:
    - Ringkasan (3 baris)
    - Jumlah post dihantar, ikut platform (jadual)

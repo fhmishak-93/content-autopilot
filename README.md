@@ -76,6 +76,7 @@ API key Postiz disimpan dalam `.env` (local) atau sebagai network secret untuk `
 `/content-dashboard` (atau `node .autopilot/dashboard.mjs`) hasilkan `dashboard.html`. Buka dalam browser.
 
 - **Semua klien dalam satu paparan** bila folder klien berada di bawah folder yang sama (contoh `~/ContentAutopilot/`). Dashboard disimpan di folder induk tu.
+- **Views dan followers baru** (30 hari) untuk setiap klien dan jumlah semua klien, dari analitik Postiz. Halakan tetikus pada angka untuk pecahan ikut platform.
 - Status setiap klien: 🟢 lancar, 🟠 perlu tindakan, 🔴 masalah. Ia mengesan post gagal, draf yang belum approve, setup yang belum lengkap, larian mingguan yang tak jalan, dan minggu yang tiada post.
 - Senarai post gagal berserta ralatnya.
 - Kalendar 14 hari untuk semua klien.
@@ -128,5 +129,6 @@ node .autopilot/postiz.mjs channels --write   # simpan channel ke config
 node .autopilot/postiz.mjs publish --dry-run  # lihat apa yang akan dihantar
 node .autopilot/postiz.mjs publish            # hantar semua yang approved
 node .autopilot/postiz.mjs status             # kiraan ikut status
+node .autopilot/postiz.mjs analytics          # tarik views & followers 30 hari
 node .autopilot/dashboard.mjs                 # jana dashboard.html
 ```
