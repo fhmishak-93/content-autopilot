@@ -9,7 +9,7 @@ This often runs with nobody watching. Do not ask questions; make sensible choice
 
 1. Read `autopilot.config.json`. If `brand.md` is empty or no channels are configured, write `reports/weekly-<date>.md` saying setup is incomplete and stop.
 2. Do `/content-plan` for next week (skip if that week's plan file already exists).
-3. Do `/content-create` for that plan.
+3. Do `/content-create` for that plan (it syncs the Drive media bank first when one is configured). Also re-check older posts that are waiting for media: if new files in Drive now fit, attach them.
 4. If `approval` is `auto`: do `/content-publish`.
    If `manual`: do not publish. Also publish any older posts that someone already set to `approved` and that have not been sent.
 5. Write `reports/weekly-<YYYY-MM-DD>.md`: posts written, posts waiting for approval, posts scheduled, failures, and the exact next action for the owner.

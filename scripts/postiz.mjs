@@ -16,6 +16,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { ensureLocal } from './drive.mjs';
 
 const ROOT = process.cwd();
 const CONFIG_FILE = path.join(ROOT, 'autopilot.config.json');
@@ -195,10 +196,18 @@ async function publishOne(cfg, call, file, dryRun) {
 
   const channelKeys = [].concat(post.meta.channels || []);
   if (!channelKeys.length) throw new Error(`${name}: no channels`);
+  if (post.meta.visual && ![].concat(post.meta.media || []).length) {
+    // Not an error: it stays approved and goes out once media is attached.
+    console.log(`wait  ${name} (needs media: ${post.meta.visual})`);
+    return 'waiting';
+  }
 
   const media = [];
   for (const m of [].concat(post.meta.media || [])) {
-    media.push(dryRun ? { id: 'dry-run', path: m } : await uploadMedia(call, m));
+    if (dryRun) { media.push({ id: 'dry-run', path: m }); continue; }
+    // drive:<fileId> = a file from the client's Google Drive media bank
+    const local = m.startsWith('drive:') ? await ensureLocal(m.slice(6)) : m;
+    media.push(await uploadMedia(call, local));
   }
 
   const posts = channelKeys.map((key) => {
@@ -235,7 +244,7 @@ async function cmdPublish(cfg, args) {
   const target = args.find((a) => !a.startsWith('--'));
   const files = target ? [path.resolve(ROOT, target)] : listPostFiles();
   const call = api(cfg);
-  const tally = { ok: 0, skipped: 0, failed: 0, dry: 0 };
+  const tally = { ok: 0, skipped: 0, waiting: 0, failed: 0, dry: 0 };
   for (const f of files) {
     try {
       tally[await publishOne(cfg, call, f, dryRun)]++;
@@ -245,7 +254,7 @@ async function cmdPublish(cfg, args) {
       if (!dryRun && fs.existsSync(f)) setMeta(f, { status: 'failed', error: JSON.stringify(e.message.slice(0, 300)) });
     }
   }
-  console.log(`\nDone. scheduled=${tally.ok} skipped=${tally.skipped} failed=${tally.failed}${dryRun ? ` dry=${tally.dry}` : ''}`);
+  console.log(`\nDone. scheduled=${tally.ok} skipped=${tally.skipped} waiting_for_media=${tally.waiting} failed=${tally.failed}${dryRun ? ` dry=${tally.dry}` : ''}`);
   if (tally.failed) process.exitCode = 2;
 }
 

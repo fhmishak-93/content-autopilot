@@ -68,6 +68,7 @@ function readWorkspace(dir, now) {
         channels: [].concat(p.meta.channels || []),
         hook: p.body.split('\n').find((l) => l.trim()) || '',
         error: p.meta.error || '',
+        needsMedia: !!p.meta.visual && ![].concat(p.meta.media || []).length,
       });
     }
   }
@@ -90,6 +91,14 @@ function readWorkspace(dir, now) {
     brandFilled = /-[ \t]*Name:[ \t]*\S/.test(b);
   } catch {}
   const channels = Object.keys(cfg.channels || {});
+
+  // Google Drive media bank (drive.mjs index).
+  let bank = null;
+  try {
+    const idx = JSON.parse(fs.readFileSync(path.join(dir, 'media', 'drive-index.json'), 'utf8'));
+    bank = { total: idx.files.length, unused: idx.files.filter((f) => !(f.usedBy || []).length).length };
+  } catch {}
+  const hasDrive = [].concat(cfg.media?.driveFolders || []).length > 0;
 
   // Views & followers pulled by `postiz.mjs analytics` (weekly run).
   let analytics = null;
@@ -123,10 +132,13 @@ function readWorkspace(dir, now) {
   else if (stats.draft) flag('warn', `${stats.draft} draf menunggu approval`);
   if (stats.approved) flag('warn', `${stats.approved} approved tapi belum dihantar (/content-publish)`);
   if (brandFilled && channels.length && !stats.next7) flag('warn', 'Tiada post untuk 7 hari akan datang');
+  const waitMedia = posts.filter((p) => p.needsMedia && ['draft', 'approved', 'failed'].includes(p.status) && (!p.date || p.date >= now)).length;
+  if (waitMedia) flag('warn', `${waitMedia} post menunggu media di Drive`);
+  if (hasDrive && bank && !bank.unused) flag('warn', 'Media bank Drive kosong (semua dah diguna)');
   const aErr = Object.entries(analytics?.channels || {}).filter(([, v]) => v.error).map(([k]) => k);
   if (aErr.length) flag('warn', `Analitik gagal: ${aErr.join(', ')}`);
 
-  return { dir, name, cfg, channels, posts, stats, lastRun, level, issues, analytics };
+  return { dir, name, cfg, channels, posts, stats, lastRun, level, issues, analytics, bank, hasDrive };
 }
 
 function startOfWeek(d) {
@@ -164,7 +176,7 @@ function render(root, list, now, note) {
   const rows = list.map((w) => `
     <tr>
       <td><span class="dot ${w.level}" title="${LEVEL[w.level]}"></span><strong>${esc(w.name)}</strong>
-        <div class="sub">${esc(w.channels.join(', ') || 'tiada channel')} · ${w.cfg.approval === 'auto' ? 'auto' : 'manual'} approval</div></td>
+        <div class="sub">${esc(w.channels.join(', ') || 'tiada channel')} · ${w.cfg.approval === 'auto' ? 'auto' : 'manual'} approval${w.bank ? ` · Drive: ${w.bank.unused}/${w.bank.total} media belum guna` : w.hasDrive ? ' · Drive: belum sync' : ''}</div></td>
       <td class="num" data-l="Views ${aDays}h" title="${esc(perChannel(w, 'views'))}">${num(w.analytics?.totals?.views ?? null)}</td>
       <td class="num ${w.analytics?.totals?.followers > 0 ? 'ok-t' : ''}" data-l="Followers ${aDays}h" title="${esc(perChannel(w, 'followers'))}">${signed(w.analytics?.totals?.followers ?? null)}</td>
       <td class="num" data-l="Minggu ini">${w.stats.thisWeek}</td>
@@ -183,7 +195,7 @@ function render(root, list, now, note) {
     const items = all.filter((p) => p.date.toDateString() === d.toDateString()).sort((a, b) => a.date - b.date);
     return `<div class="day ${i === 0 ? 'today' : ''} ${[0, 6].includes(d.getDay()) ? 'wknd' : ''}">
       <div class="dh">${i === 0 ? 'Hari ini' : fmtDay(d)}</div>
-      ${items.map((p) => `<div class="item s-${esc(p.status)}" title="${esc(p.hook)}">
+      ${items.map((p) => `<div class="item s-${esc(p.status)}" title="${esc(p.hook)}">${p.needsMedia ? '<span class="warn-t">[tiada media] </span>' : ''}
         <span class="t">${fmtTime(p.date)}</span> ${multi ? `<b>${esc(p.client)}</b> · ` : ''}${esc(p.channels.join(', '))}
         <div class="hook">${esc(p.hook.slice(0, 70))}</div></div>`).join('') || '<div class="empty">—</div>'}
     </div>`;

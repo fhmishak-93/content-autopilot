@@ -24,7 +24,7 @@ Claude akan baca `INSTALL.md`, clone kit, cipta folder workspace untuk bisnes tu
 
 Claude akan temubual bisnes (10 minit), sambungkan Postiz, uji satu post, dan hidupkan jadual mingguan.
 
-**Yang perlu ada:** Claude Code (akaun Claude klien atau anda), Node.js 18+, akaun Postiz (cloud atau self-hosted) dengan akaun media sosial klien disambung di dalamnya.
+**Yang perlu ada:** Claude Code (akaun Claude klien atau anda), Node.js 18+, akaun Postiz (cloud atau self-hosted) dengan akaun media sosial klien disambung di dalamnya. Pilihan: folder Google Drive untuk gambar/video + Google API key.
 
 ---
 
@@ -54,6 +54,7 @@ Claude akan temubual bisnes (10 minit), sambungkan Postiz, uji satu post, dan hi
 | `/content-publish` | Hantar semua post `approved` ke Postiz |
 | `/content-report` | Laporan bulanan untuk klien |
 | `/content-dashboard` | Dashboard semua klien dalam satu halaman |
+| `/media-sync` | Semak media baru / belum guna dalam Google Drive klien |
 
 **Approval:** `"approval": "manual"` (default) — tiada apa keluar sebelum ditanda `approved`. Tukar ke `"auto"` bila klien dah yakin, dan sistem jalan 100% sendiri.
 
@@ -68,6 +69,21 @@ Claude akan temubual bisnes (10 minit), sambungkan Postiz, uji satu post, dan hi
 | **Cloud** (claude.ai/code) | Satu repo GitHub peribadi untuk setiap klien | Scheduled task di Claude Code dengan prompt `/content-weekly` — jalan walaupun komputer tutup |
 
 API key Postiz disimpan dalam `.env` (local) atau sebagai network secret untuk `api.postiz.com` (cloud). Tidak pernah di-commit.
+
+---
+
+## Media: dari Google Drive
+
+Produksi gambar dan video dibuat **di luar sistem ni** (designer, Canva, editor video, telefon klien). Sistem hanya **ambil** media dari folder Google Drive.
+
+1. Klien atau anda sediakan satu folder Drive. Cadangan: buat subfolder `produk/`, `testimoni/`, `video/`, `promo/` dan beri nama fail yang jelas.
+2. Kongsi folder: **Anyone with the link – Viewer**.
+3. Masukkan link folder dalam `autopilot.config.json`, iaitu `"media": {"driveFolders": ["https://drive.google.com/drive/folders/..."]}`. Boleh lebih dari satu folder.
+4. Sekali sahaja untuk agensi: buat Google API key (Google Cloud → enable **Google Drive API** → Credentials → API key, hadkan kepada Drive API). Letak dalam `.env` sebagai `GOOGLE_API_KEY=`. Key yang sama boleh diguna untuk semua klien.
+
+Bila menulis post, Claude baca bank media dan pilih fail yang sesuai dan belum diguna. Video diguna untuk TikTok/Reels, gambar untuk yang lain. Post merekod fail sebagai `media: [drive:<id>]`, dan fail dimuat turun hanya masa publish.
+
+Kalau tiada media yang sesuai, post dapat brief `visual: ...` dan **menunggu**. Ia tak dihantar sehingga media dimasukkan ke Drive. Senarai brief ni boleh terus diberi kepada designer. Dashboard tunjuk berapa post yang menunggu media dan berapa fail dalam Drive yang belum diguna.
 
 ---
 
@@ -99,7 +115,7 @@ Dashboard dijana semula setiap kali larian mingguan siap. Tak perlukan server at
 │  ├─ ideas.md               (pilihan) idea klien, diguna dulu
 │  ├─ plan-2027-W02.md
 │  └─ posts/2027-01-06-0900-tips-jaga-kulit.md
-├─ media/                    gambar/video untuk post
+├─ media/                    drive-index.json (bank media Drive) + fail local
 ├─ reports/
 ├─ .autopilot/               postiz.mjs + skrip jadual
 └─ .claude/skills/           6 skill
@@ -133,4 +149,5 @@ node .autopilot/postiz.mjs publish            # hantar semua yang approved
 node .autopilot/postiz.mjs status             # kiraan ikut status
 node .autopilot/postiz.mjs analytics          # tarik views & followers 30 hari
 node .autopilot/dashboard.mjs                 # jana dashboard.html
+node .autopilot/drive.mjs index               # senarai media dalam Google Drive
 ```

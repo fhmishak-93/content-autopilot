@@ -36,6 +36,14 @@ Fill every section of `brand.md`. Show a short summary and ask for corrections o
 
 If the user does not want Postiz: set `publisher` to `composio` (use the connected Composio tools to post) or `manual` (posts stay as ready-to-copy files). Everything else works the same.
 
+## Step 4b - Media bank (Google Drive)
+Photos and videos are made outside this system and shared through Google Drive.
+1. Ask for the Drive folder link(s) where the client or the agency puts finished media. Suggest subfolders by type (produk, testimoni, video, promo) and clear file names.
+2. The folder: Share -> General access -> **Anyone with the link - Viewer**.
+3. API key (once for the agency, reused for every client): Google Cloud console -> APIs & Services -> enable **Google Drive API** -> Credentials -> Create API key -> restrict it to the Drive API. The user pastes it into `.env` as `GOOGLE_API_KEY=` (never in chat). Cloud: network secret for host `www.googleapis.com`, header `x-goog-api-key`.
+4. Save the link(s) in `media.driveFolders`, run `node .autopilot/drive.mjs index`, and show what was found.
+No Drive? Skip: posts are then text-only or use files put in the `media/` folder.
+
 ## Step 5 - Test
 - Write one post with `/content-create` logic: status `approved`, date tomorrow at the configured time, one channel.
 - Run `node .autopilot/postiz.mjs publish --dry-run`, show the result, then ask: "Nak saya hantar post ujian ini ke Postiz sekarang?" Only send on a clear yes. After sending, ask them to check the Postiz calendar; they can delete it there.

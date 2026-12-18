@@ -15,6 +15,8 @@ description: Send every approved post in content/posts/ to the scheduler (Postiz
    - channel not in config -> run `node .autopilot/postiz.mjs channels --write`;
    - missing settings for a platform -> add them under `channels.<name>.settings` in the config;
    - 401 -> the API key in `.env` is wrong or expired: tell the user, do not touch `.env`.
+   - needs media -> run /media-sync; attach a fitting Drive file if there is one, otherwise leave it and list it for the user;
+   - Drive 403/404 while downloading -> the file or folder is no longer shared by link: tell the user.
    Retry once. Anything still failing: list it for the user.
 
 ## publisher: composio

@@ -6,6 +6,7 @@ description: Write ready-to-publish social media posts from the latest content p
 # Create posts
 
 1. Read `brand.md`, `autopilot.config.json` and the newest `content/plan-*.md` (or use the user's topic).
+   If `media.driveFolders` is set: run `node .autopilot/drive.mjs index` and read `media/drive-index.json` (the media bank).
 2. For each plan row with no post file yet, write `content/posts/<YYYY-MM-DD>-<HHMM>-<short-slug>.md`:
 
 ```
@@ -22,7 +23,9 @@ title: Short title (used for TikTok/YouTube)
 
    - `date` in ISO with the timezone offset of the config timezone.
    - `status` is always `draft`, except when the config `approval` is `auto`: then `approved`.
-   - `media`: paths under `media/` only if that file exists. If the post needs a visual that does not exist yet, keep `media: []` and add a line `visual: <one-sentence brief for the designer or image tool>` to the front matter.
+   - `media`: pick from the Drive media bank first: prefer files with an empty `usedBy`, matching the topic by subfolder, file name and description; videos for tiktok/reels posts, images otherwise; use each file once unless the user says reuse is fine. Write it as `drive:<id>` (several allowed for a carousel). Local paths under `media/` also work if that file exists.
+   - If no media fits, keep `media: []` and add `visual: <one-sentence brief>` to the front matter. Such a post is not published until media is attached. List these briefs at the end of your reply so the team knows what to put in Drive.
+   - A good media file can also inspire the post: if the bank has strong unused media, you may adjust a planned topic to use it.
 3. Caption rules:
    - Voice, language mix, words and rules from `brand.md`. Sound like a person from this business, not an ad agency.
    - First line is the hook (stops the scroll, under 12 words).

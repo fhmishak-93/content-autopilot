@@ -9,6 +9,9 @@
     "days": ["mon", "tue", "wed", "thu", "fri"],
     "time": "09:00"
   },
+  "media": {
+    "driveFolders": []
+  },
   "postiz": {
     "baseUrl": "https://api.postiz.com"
   },
