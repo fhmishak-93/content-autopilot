@@ -35,15 +35,23 @@ Post yang belum approve **tidak akan keluar**. Post yang perlukan gambar atau vi
 
 ## Onboarding klien baru (hari pertama)
 
-1. Klien buat akaun Buffer (percuma, 3 channel) dan sambungkan Instagram, Facebook dan TikTok. Klien log masuk sendiri, jadi kata laluan tak dikongsi.
-2. Dalam Claude: Settings → Connectors → **Buffer** → Connect, guna akaun Buffer yang sama.
+1. Agensi setup **satu akaun Buffer untuk setiap klien** (percuma, 3 channel), kemudian sambungkan Instagram, Facebook dan TikTok klien. Klien log masuk ke akaun media sosial mereka sendiri masa menyambung, jadi kata laluan tak dikongsi.
+2. Dalam Claude yang akan menjalankan workspace klien tu: Settings → Connectors → **Buffer** → Connect, guna akaun Buffer **klien tersebut**.
 3. Buka Claude Code dan tampal: `Set up Content Autopilot dari https://github.com/fhmishak-93/content-autopilot`
 4. `/autopilot-setup`: temubual bisnes 15 minit, pilih channel Buffer, uji satu post, hidupkan jadual mingguan.
 5. Klien kongsi satu folder Google Drive untuk gambar dan video.
 
+## Satu klien = satu Buffer = satu Claude
+
+Connector Buffer dalam satu akaun Claude hanya log masuk ke **satu** akaun Buffer pada satu masa. Jadi:
+
+- **Disyorkan:** workspace setiap klien dijalankan dalam Claude Code klien sendiri, dengan connector Buffer klien tu. Larian mingguan automatik jalan tanpa perlu ditukar.
+- **Kalau semua klien dijalankan dari Claude agensi:** connector Buffer perlu ditukar ke akaun Buffer klien yang betul sebelum setiap larian. Ia sesuai untuk kerja manual, tapi tak sesuai untuk larian automatik.
+- Sistem semak akaun Buffer sebelum hantar. Kalau connector log masuk ke Buffer klien lain, tiada apa yang dihantar.
+
 ## Had yang perlu diketahui
 
-- **Buffer percuma:** 3 channel dan 10 post dijadual pada satu masa. Cukup untuk 5 post seminggu bagi satu bisnes.
+- **Buffer percuma (setiap klien):** 3 channel dan 10 post dijadual pada satu masa. Cukup untuk 5 post seminggu bagi satu bisnes.
 - **Buffer API:** kira-kira 1,000 panggilan sebulan untuk satu akaun. Satu post biasanya guna 1–3 panggilan.
 - **Instagram dan TikTok** wajib ada gambar atau video. Post teks sahaja hanya untuk Facebook, X dan Threads.
 - **Followers** tidak diberi oleh Buffer. Laporan tunjuk views (impressions/reach). Angka followers boleh dimasukkan secara manual.

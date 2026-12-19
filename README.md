@@ -62,7 +62,7 @@ Claude akan temubual bisnes (10 minit), sambungkan Buffer, uji satu post, dan hi
 
 ## 3 cara guna
 
-**Had pelan percuma Buffer:** 3 channel dan 10 post terjadual pada satu masa. Sistem menjadualkan lebih kurang seminggu ke hadapan, jadi had ni cukup untuk 1 klien dengan 5 post seminggu. Untuk lebih banyak klien, setiap klien guna akaun Buffer sendiri, atau naik taraf pelan.
+**Had pelan percuma Buffer:** 3 channel dan 10 post terjadual pada satu masa. Sistem menjadualkan lebih kurang seminggu ke hadapan, jadi had ni cukup untuk 1 klien dengan 5 post seminggu. Setiap klien ada **akaun Buffer sendiri**. Connector Buffer dalam satu Claude hanya log masuk ke satu Buffer pada satu masa, jadi jalankan workspace setiap klien dalam Claude yang disambung ke Buffer klien tu (biasanya Claude klien sendiri). Sistem semak akaun sebelum hantar.
 
 | Situasi | Di mana | Jadual automatik |
 |---|---|---|

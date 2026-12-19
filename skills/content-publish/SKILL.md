@@ -10,6 +10,7 @@ Read `publisher` in `autopilot.config.json`, then follow that section. Only post
 ## publisher: buffer (default)
 Buffer is reached through the **Buffer connector** in Claude (tools named like `create_post`, `upload_asset`, `list_channels`). If those tools are not available in this session, stop and tell the user to connect Buffer in Claude (Settings -> Connectors -> Buffer); in a scheduled run, write that into the weekly report instead.
 
+0. **Right Buffer account check.** Each client has their own Buffer. Call `get_account` and confirm that `buffer.organizationId` from the config is one of its organizations. If it is not, the Buffer connector in this Claude is logged into a different client's (or the agency's) Buffer: send nothing, and tell the user which organization the config expects (`buffer.organizationName`) and that the Buffer connector must be logged into that client's Buffer. In a scheduled run, write this into the weekly report.
 1. Run `node .autopilot/buffer.mjs plan`. It returns JSON:
    - `jobs`: one per approved post x channel, already validated, with `channelId`, `text`, `mode`, `dueAt`, `metadata` and local `media` files;
    - `waiting`: posts that need media first (leave them; list them for the user);

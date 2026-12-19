@@ -26,8 +26,9 @@ Fill every section of `brand.md`. Show a short summary and ask for corrections o
 - `approval`: `manual` (default - someone sets status to approved before anything goes out) or `auto` (posts go straight to the scheduler). Recommend `manual` for the first month.
 
 ## Step 4 - Connect Buffer
-1. The user (or client) signs up at buffer.com (the free plan has 3 channels) and connects each social account there: Instagram, Facebook, TikTok, LinkedIn, X, YouTube, Threads... Social logins happen in Buffer, never here.
-2. In Claude: Settings -> Connectors -> **Buffer** -> Connect, and log in with the same Buffer account. No API key is needed.
+1. Each client has **their own Buffer account** (the free plan has 3 channels). The agency signs it up for the client (with the client's email, or one the agency manages for that client) and connects each social account there: Instagram, Facebook, TikTok, LinkedIn, X, YouTube, Threads... Social logins happen in Buffer, never here.
+2. In the Claude that will run this workspace: Settings -> Connectors -> **Buffer** -> Connect, and log in with **this client's** Buffer account. No API key is needed.
+   One Claude account holds one Buffer connection at a time, so: run each client's workspace in a Claude that is connected to that client's Buffer (usually the client's own Claude). If the agency runs several clients from one Claude account, the connector must be switched to the right client's Buffer before each run, which does not suit automatic weekly runs.
    Check that the Buffer tools are available in this session (`get_account`). If not, ask the user to connect it and restart Claude Code.
 3. Call `get_account`. If there are several organizations, ask which one this business uses. Save in `autopilot.config.json`: `"publisher": "buffer"`, `"buffer": {"organizationId": "...", "organizationName": "..."}`, and the timezone from the account if the config has none.
 4. Call `list_channels` for that organization. For every channel that is not disconnected, add to `channels` a short key (the service name, e.g. `instagram`, `tiktok`; a second account of the same service gets `-2`):
