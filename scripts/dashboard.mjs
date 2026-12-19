@@ -135,8 +135,10 @@ function readWorkspace(dir, now) {
   if (!lastRun && brandFilled) flag('warn', 'Larian mingguan belum pernah jalan');
   const urgentDrafts = posts.filter((p) => p.status === 'draft' && p.date && p.date - now < 2 * DAY && p.date >= now).length;
   if (urgentDrafts) flag('warn', `${urgentDrafts} draf keluar dalam 48 jam tapi belum approve`);
-  else if (stats.draft) flag('warn', `${stats.draft} draf menunggu approval`);
-  if (stats.approved) flag('warn', `${stats.approved} approved tapi belum dihantar (/content-publish)`);
+  else if (stats.draft) flag('warn', `${stats.draft} draf menunggu approval klien`);
+  // Monthly cycle: approved posts wait for room in Buffer (weekly top-up); only a post due within 7 days is late.
+  const approvedSoon = posts.filter((p) => p.status === 'approved' && !p.needsMedia && (!p.date || p.date < in7)).length;
+  if (approvedSoon) flag('warn', `${approvedSoon} approved keluar dalam 7 hari tapi belum masuk Buffer (/content-publish)`);
   if (brandFilled && channels.length && !stats.next7) flag('warn', 'Tiada post untuk 7 hari akan datang');
   const waitMedia = posts.filter((p) => p.needsMedia && ['draft', 'approved', 'failed'].includes(p.status) && (!p.date || p.date >= now)).length;
   if (waitMedia) flag("warn", `${waitMedia} post menunggu media`);
