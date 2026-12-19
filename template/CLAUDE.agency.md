@@ -16,4 +16,4 @@ This repository runs social media content for several clients. Each client is a 
 - A post goes out only after the client approves it (`status: approved`).
 - Secrets live in `.env` only. Never print, commit or copy them.
 - Skills: /autopilot-setup, /content-month, /content-weekly, /content-plan, /content-create, /content-publish, /content-report, /content-dashboard, /media-sync.
-- The all-clients dashboard: `node .autopilot/dashboard.mjs clients --out dashboard.html`.
+- Two dashboards, never mixed: the **team** dashboard (all clients, internal) `node .autopilot/dashboard.mjs clients --out dashboard.html`, and one **client** dashboard per client (only their own results) `node .autopilot/dashboard.mjs --client clients`. Never send the team dashboard to a client.

@@ -54,7 +54,7 @@ Panduan penuh (peranan, garis masa bulanan, dua cara setup): [WORKFLOW.md](WORKF
 | `/content-create` | Tulis semua caption dari plan, atau dari topik yang anda beri |
 | `/content-publish` | Hantar semua post `approved` ke Buffer |
 | `/content-report` | Laporan bulanan untuk klien |
-| `/content-dashboard` | Dashboard semua klien dalam satu halaman |
+| `/content-dashboard` | Dashboard pasukan (semua klien, dalaman) dan dashboard klien (satu halaman setiap klien) |
 | `/media-sync` | Semak media baru / belum guna dalam Google Drive klien |
 
 **Approval:** klien approve sekali sebulan melalui cadangan bulanan; tiada apa keluar sebelum ditanda `approved`. Mahu cara mingguan lama? `"cadence": {"mode": "weekly"}`, dan `"approval": "auto"` untuk jalan 100% sendiri.
@@ -70,7 +70,7 @@ Panduan penuh (peranan, garis masa bulanan, dua cara setup): [WORKFLOW.md](WORKF
 | Akaun Claude | Agensi | Klien (agensi diberi akses) |
 | Jadual | Satu scheduled task `/content-weekly` untuk semua klien | Scheduled task dalam claude.ai klien |
 | Buffer | Connector Claude agensi mesti boleh nampak Buffer setiap klien, atau ditukar ikut klien (lihat WORKFLOW.md) | Connector Claude klien → Buffer klien, terus jalan |
-| Dashboard | Semua klien dalam satu halaman | Satu klien |
+| Dashboard | Pasukan: semua klien. Klien: satu halaman setiap klien | Pasukan dan klien untuk bisnes tu |
 
 Kedua-dua cara juga boleh jalan di laptop/PC (cron atau Task Scheduler), tapi hanya bila komputer hidup. Di cloud, benarkan `uploads.buffer.com` (dan `www.googleapis.com` untuk Drive) dalam rangkaian environment.
 
@@ -95,19 +95,21 @@ Kalau tiada media yang sesuai, post dapat brief `visual: ...` dan **menunggu**. 
 
 ---
 
-## Dashboard
+## Dua dashboard: pasukan dan klien
 
-`/content-dashboard` (atau `node .autopilot/dashboard.mjs`) hasilkan `dashboard.html`. Buka dalam browser.
+`/content-dashboard` hasilkan dua jenis halaman yang tidak bercampur:
 
-- **Semua klien dalam satu paparan** bila folder klien berada di bawah folder yang sama (contoh `~/ContentAutopilot/`). Dashboard disimpan di folder induk tu.
-- **Views dan followers baru** (30 hari) untuk setiap klien dan jumlah semua klien, dari analitik Buffer. Buffer memberi views (impressions/reach) tetapi bukan followers, jadi followers akan tunjuk "—" buat masa ini. Halakan tetikus pada angka untuk pecahan ikut platform.
-- Status setiap klien: 🟢 lancar, 🟠 perlu tindakan, 🔴 masalah. Ia mengesan post gagal, draf yang belum approve, setup yang belum lengkap, larian mingguan yang tak jalan, dan minggu yang tiada post.
-- Senarai post gagal berserta ralatnya.
-- Kalendar 14 hari untuk semua klien.
+| | **Dashboard pasukan** (dalaman) | **Dashboard klien** |
+|---|---|---|
+| Siapa tengok | Tim agensi sahaja | Seorang klien, untuk bisnes dia sahaja |
+| Fail | `dashboard.html` | `clients/<nama>/client-dashboard.html` |
+| Isi | Semua klien, status 🟢🟠🔴, draf, post gagal berserta ralat, larian mingguan, kalendar 14 hari | Views & followers 30 hari, views ikut platform, post sudah keluar, post akan datang, dan **perkara yang klien perlu buat** (semak cadangan bulanan, hantar gambar/video) |
+| Tak tunjuk | — | Klien lain, ralat teknikal, nama fail, butiran sistem |
+| Arahan | `node .autopilot/dashboard.mjs clients --out dashboard.html` | `node .autopilot/dashboard.mjs --client clients` (semua) atau `--client clients/<nama>` |
 
-Dashboard dijana semula setiap kali larian mingguan siap. Tak perlukan server atau langganan.
+Kedua-duanya dijana semula setiap larian Isnin. Tak perlukan server atau langganan. Buffer memberi views (impressions/reach) tetapi bukan followers, jadi followers tunjuk "—" atau tidak dipaparkan bila tiada data.
 
-**Di telefon:** kalau Claude Code anda ada connector artifacts claude.ai, dashboard juga dikemaskini ke satu halaman peribadi di claude.ai (link yang sama setiap minggu, hanya anda boleh buka). Buka melalui app Claude atau browser.
+**Di telefon:** kalau Claude Code anda ada connector artifacts claude.ai, setiap dashboard juga dikemaskini ke halaman peribadi di claude.ai (link sama setiap minggu): satu "Content Autopilot dashboard" untuk tim, dan satu "Dashboard <bisnes>" untuk setiap klien. Halaman bermula peribadi; anda kongsi halaman klien dengan klien tersebut dari claude.ai, atau hantar fail `client-dashboard.html`. Jangan kongsi dashboard pasukan dengan klien.
 
 ---
 
@@ -155,13 +157,15 @@ Ubah kit ini di GitHub, kemudian di setiap workspace minta Claude: *"Update Cont
 ```bash
 node .autopilot/buffer.mjs plan               # lihat apa yang akan dihantar ke Buffer
 node .autopilot/postiz.mjs status             # kiraan post ikut status
-node .autopilot/dashboard.mjs                 # jana dashboard.html
+node .autopilot/dashboard.mjs                 # dashboard pasukan (dashboard.html)
+node .autopilot/dashboard.mjs --client .      # dashboard klien (client-dashboard.html)
 node .autopilot/drive.mjs index               # senarai media dalam Google Drive
 node .autopilot/proposal.mjs 2027-01          # jana cadangan bulanan untuk klien
 
 # Cara A (agensi): tambah --ws untuk pilih klien, dan dashboard semua klien
 node .autopilot/buffer.mjs --ws clients/kedai-kek plan
 node .autopilot/dashboard.mjs clients --out dashboard.html
+node .autopilot/dashboard.mjs --client clients
 bash .autopilot/init.sh --add-client klinik-gigi
 ```
 

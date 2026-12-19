@@ -10,4 +10,5 @@ This folder is a Content Autopilot workspace for one business.
 - Posts go out only through /content-publish (Buffer connector by default). Never publish a post whose status is not `approved`.
 - Secrets live in `.env` only. Never print, commit or copy the API key.
 - Monthly cycle: /content-month prepares a month, writes the client proposal (`proposals/`), applies revisions and, on the client's OK, approves and schedules it.
+- Dashboards: `dashboard.html` is for the team (internal); `client-dashboard.html` (`node .autopilot/dashboard.mjs --client .`) is the one to show the client.
 - Skills: /autopilot-setup, /content-month, /content-weekly, /content-plan, /content-create, /content-publish, /content-report, /content-dashboard, /media-sync.

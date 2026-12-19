@@ -1,7 +1,12 @@
 #!/usr/bin/env node
-// Content Autopilot — dashboard. No dependencies, Node 18+.
+// Content Autopilot — dashboards. No dependencies, Node 18+.
 //
 //   node .autopilot/dashboard.mjs [folder] [--note "text"] [--out file.html]
+//       TEAM dashboard (internal): every client, problems, failures, drafts.
+//   node .autopilot/dashboard.mjs --client [folder] [--note "text"] [--out file.html]
+//       CLIENT dashboard: one page per client with only that client's results,
+//       schedule and what we need from them. Written to <client>/client-dashboard.html
+//       (for a folder holding several clients, one file in each client folder).
 //
 // Scans [folder] and its sub-folders for workspaces (folders with
 // autopilot.config.json) and writes dashboard.html into [folder].
@@ -69,6 +74,7 @@ function readWorkspace(dir, now) {
         hook: p.body.split('\n').find((l) => l.trim()) || '',
         error: p.meta.error || '',
         needsMedia: !!p.meta.visual && ![].concat(p.meta.media || []).length,
+        visual: p.meta.visual || '',
       });
     }
   }
@@ -208,7 +214,7 @@ function render(root, list, now, note) {
 
   return `<!DOCTYPE html>
 <html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Content Autopilot dashboard</title>
+<title>Content Autopilot dashboard</title><!-- team -->
 <meta name="claude:search" content="Dashboard pemantauan Content Autopilot untuk agensi media sosial: status setiap klien, views dan followers baru 30 hari, post menunggu approval, post gagal dan kalendar post 14 hari. Paparan kad angka, jadual klien dan kalendar berwarna ikut status.">
 <style>
   :root { color-scheme:light dark; --bg:light-dark(#f6f7f9,#0f1115); --card:light-dark(#fff,#181b21); --ink:light-dark(#1a1d23,#e8eaee);
@@ -243,7 +249,7 @@ function render(root, list, now, note) {
     .clients td[data-l]::before { content:attr(data-l); display:block; font-size:11px; color:var(--muted) } .sub { padding-left:0 }
   }
 </style></head><body><main>
-<header><h1>Content Autopilot${multi ? ` — ${list.length} klien` : ` — ${esc(list[0]?.name || '')}`}</h1>
+<header><h1>Dashboard pasukan${multi ? ` — ${list.length} klien` : ` — ${esc(list[0]?.name || '')}`}</h1>
 <span class="muted">Dikemaskini ${fmtDay(now)} ${fmtTime(now)}${note ? '' : ` · ${esc(root)}`}</span></header>
 ${note ? `<div class="note">${esc(note)}</div>` : ''}
 <div class="kpis">
@@ -266,15 +272,99 @@ ${failedHtml}
 </main></body></html>`;
 }
 
+const BULAN = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+const HARI = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+const NICE = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', youtube: 'YouTube', linkedin: 'LinkedIn', x: 'X', twitter: 'X', threads: 'Threads', pinterest: 'Pinterest', bluesky: 'Bluesky' };
+const nice = (k) => NICE[k] || NICE[String(k).split(/[-_]/)[0]] || k;
+
+// Client dashboard: only this client's own results and schedule. No internal
+// problems, file names, other clients or system details.
+function renderClient(w, now, note) {
+  const live = (p) => ['scheduled', 'posted'].includes(p.status);
+  const mStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const mEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const thisMonth = w.posts.filter((p) => p.date && p.date >= mStart && p.date < mEnd && p.status !== 'failed');
+  const published = w.posts.filter((p) => live(p) && p.date && p.date <= now).sort((a, b) => b.date - a.date);
+  const upcoming = w.posts.filter((p) => ['scheduled', 'approved'].includes(p.status) && p.date && p.date > now).sort((a, b) => a.date - b.date);
+  const review = w.posts.filter((p) => p.status === 'draft' && p.date && p.date >= now);
+  const media = w.posts.filter((p) => p.needsMedia && !live(p) && p.date && p.date >= now).sort((a, b) => a.date - b.date);
+  const a = w.analytics; const days = a?.days || 30;
+  const reviewMonths = [...new Set(review.map((p) => `${BULAN[p.date.getMonth()]} ${p.date.getFullYear()}`))];
+  const when = (d) => `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]} · ${fmtTime(d)}`;
+  const chans = (p) => p.channels.map(nice).join(' · ');
+  const todo = [
+    ...(review.length ? [`<li><b>Semak cadangan konten ${esc(reviewMonths.join(', '))}</b> (${review.length} post). Balas "OK semua" atau sebut nombor post yang perlu diubah.</li>`] : []),
+    ...(media.length ? [`<li><b>Gambar/video diperlukan untuk ${media.length} post.</b> Masukkan ke folder Google Drive anda:<ul>${media.map((p) => `<li>${esc(when(p.date))}: ${esc(p.visual)}</li>`).join('')}</ul></li>`] : []),
+  ];
+  const perCh = Object.entries(a?.channels || {}).filter(([, v]) => v.views != null || v.followers != null);
+  const list = (arr, empty) => arr.length ? arr.map((p) => `<div class="post"><div class="when">${esc(when(p.date))}<span>${esc(chans(p))}</span></div><div class="hook">${esc(p.hook)}</div></div>`).join('') : `<p class="muted">${empty}</p>`;
+  return `<!DOCTYPE html>
+<html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard ${esc(w.name)}</title><!-- client -->
+<meta name="claude:search" content="Dashboard klien ${esc(w.name)}: views dan followers ${days} hari, post yang sudah keluar, jadual post akan datang, dan perkara yang perlu klien buat seperti semak cadangan bulanan atau hantar gambar.">
+<style>
+  :root { color-scheme:light dark; --bg:light-dark(#fff,#101412); --ink:light-dark(#14201a,#e6efe9); --muted:light-dark(#5d6b64,#9db0a6);
+          --line:light-dark(#e3ebe6,#25302b); --mist:light-dark(#eef7f1,#17221c); --green:light-dark(#00a862,#2fcf87); --warn:light-dark(#b45309,#fbbf24) }
+  :root[data-theme=light]{color-scheme:light} :root[data-theme=dark]{color-scheme:dark}
+  * { box-sizing:border-box; min-width:0 } body { margin:0; font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink) }
+  .wrap { max-width:960px; margin:0 auto; padding:0 18px } header.wrap { padding:32px 18px 18px }
+  h1 { font-size:clamp(26px,5vw,38px); line-height:1.15; margin:0 0 6px } h2 { font-size:20px; margin:0 0 12px }
+  .muted { color:var(--muted) } .band { background:var(--green); color:#fff; padding:20px 0 }
+  .kpis { display:flex; flex-wrap:wrap; gap:14px 36px } .kpis .v { font-size:34px; font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums } .kpis .l { font-size:14px; opacity:.95 }
+  section { padding:28px 0; border-top:1px solid var(--line) } section:first-of-type { border-top:0 }
+  .todo { background:var(--mist); border-left:4px solid var(--warn); border-radius:10px; padding:14px 18px 14px 34px; margin:0 }
+  .todo li { margin:6px 0 } .todo ul { padding-left:18px; font-size:15px } .todo ul li { margin:3px 0 } .ok { background:var(--mist); border-radius:10px; padding:14px 18px }
+  .chs { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px }
+  .ch { border:1px solid var(--line); border-radius:10px; padding:12px 14px } .ch b { display:block } .ch .v { font-size:24px; font-weight:650; font-variant-numeric:tabular-nums }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:32px }
+  .post { border-bottom:1px solid var(--line); padding:10px 0 } .when { font-weight:600; font-size:15px } .when span { display:block; font-weight:400; color:var(--muted); font-size:13px }
+  .hook { margin-top:2px } .note { border:1px dashed var(--warn); border-radius:8px; padding:8px 12px; margin-top:12px; font-size:14px }
+  footer { padding:24px 18px 40px; font-size:13px }
+  @media (max-width:700px) { .two { grid-template-columns:1fr; gap:0 } .two > div + div { border-top:1px solid var(--line); padding-top:24px; margin-top:24px } }
+</style></head><body>
+<header class="wrap"><h1>${esc(w.name)}</h1><div class="muted">Prestasi dan jadual konten media sosial anda · dikemaskini ${fmtDay(now)} ${fmtTime(now)}</div>${note ? `<div class="note">${esc(note)}</div>` : ''}</header>
+<div class="band"><div class="wrap kpis">
+  <div><div class="v">${num(a?.totals?.views ?? null)}</div><div class="l">views · ${days} hari</div></div>
+  ${a?.totals?.followers != null ? `<div><div class="v">${signed(a.totals.followers)}</div><div class="l">followers baru · ${days} hari</div></div>` : ''}
+  <div><div class="v">${thisMonth.filter((p) => live(p) && p.date <= now).length}</div><div class="l">post keluar bulan ${BULAN[now.getMonth()]}</div></div>
+  <div><div class="v">${upcoming.length}</div><div class="l">post dijadual</div></div>
+</div></div>
+<main class="wrap">
+<section><h2>Perlukan tindakan anda</h2>${todo.length ? `<ul class="todo">${todo.join('')}</ul>` : '<div class="ok">Tiada apa-apa buat masa ini. Semua berjalan ikut jadual.</div>'}</section>
+${perCh.length ? `<section><h2>Prestasi ikut platform · ${days} hari</h2><div class="chs">${perCh.map(([k, v]) => `<div class="ch"><b>${esc(nice(k))}</b><div class="v">${num(v.views)}</div><div class="muted">views${v.followers != null ? ` · ${signed(v.followers)} followers` : ''}</div></div>`).join('')}</div></section>` : ''}
+<section class="two"><div><h2>Akan datang</h2>${list(upcoming.slice(0, 12), 'Belum ada post dijadual.')}</div>
+<div><h2>Sudah keluar</h2>${list(published.slice(0, 12), 'Belum ada post keluar.')}</div></section>
+</main>
+<footer class="wrap muted">Views ialah impressions atau reach yang dilaporkan oleh platform melalui Buffer${a ? '' : ' (data belum tersedia)'}; setiap platform mengira sedikit berbeza. Followers hanya dipaparkan jika ada data.</footer>
+</body></html>`;
+}
+
 // Options: --note "text" shows a banner (e.g. sample data); --out file.html
 const argv = process.argv.slice(2);
 const opt = (k) => { const i = argv.indexOf(k); if (i < 0) return null; const v = argv[i + 1]; argv.splice(i, 2); return v; };
+const clientMode = argv.includes('--client'); if (clientMode) argv.splice(argv.indexOf('--client'), 1);
 const note = opt('--note');
 const outArg = opt('--out');
 const root = pickRoot(argv[0]);
 if (!fs.existsSync(root)) { console.error(`ERROR: folder not found: ${root}`); process.exit(1); }
 const now = new Date();
-const list = findWorkspaces(root).map((d) => readWorkspace(d, now));
+// Dates are shown in the business's timezone (cloud machines run on UTC).
+const tzOf = (d) => { try { return JSON.parse(fs.readFileSync(path.join(d, 'autopilot.config.json'), 'utf8')).timezone; } catch { return null; } };
+const useTz = (d) => { process.env.TZ = tzOf(d) || 'Asia/Kuala_Lumpur'; };
+const dirs = findWorkspaces(root);
+if (clientMode) {
+  if (outArg && dirs.length !== 1) { console.error('ERROR: --out works with one client; leave it out to write each client folder'); process.exit(1); }
+  for (const d of dirs) {
+    useTz(d);
+    const w = readWorkspace(d, now);
+    const f = outArg ? path.resolve(outArg) : path.join(w.dir, 'client-dashboard.html');
+    fs.writeFileSync(f, renderClient(w, now, note));
+    console.log(`Client dashboard: ${f}`);
+  }
+  process.exit(0);
+}
+if (dirs.length) useTz(dirs[0]);
+const list = dirs.map((d) => readWorkspace(d, now));
 const out = outArg ? path.resolve(outArg) : path.join(root, 'dashboard.html');
 fs.writeFileSync(out, render(root, list, now, note));
 console.log(`Dashboard: ${out}`);

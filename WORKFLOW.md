@@ -57,7 +57,7 @@ Kod sama, dua tempat jalan. Pilih ikut siapa pegang akaun Claude dan Buffer.
 - **Satu repo GitHub peribadi** milik agensi, dipasang dengan `init.sh --agency`. Setiap klien satu folder: `clients/kedai-kek/`, `clients/klinik-gigi/`, ...
 - Klien baru: `/autopilot-setup` → sistem cipta `clients/<nama>/` dan buat temubual brand.
 - **Satu scheduled task** di claude.ai/code (prompt `/content-weekly`, setiap Isnin) jalan untuk **semua** klien. Masalah pada satu klien tak hentikan yang lain.
-- Dashboard semua klien dalam satu halaman, boleh dibuka di telefon.
+- Dashboard pasukan untuk semua klien, dan dashboard berasingan untuk setiap klien. Kedua-duanya boleh dibuka di telefon.
 - Klien tak perlu Claude. Mereka cuma terima cadangan bulanan dan balas.
 - **Perkara Buffer:** connector Buffer dalam Claude anda log masuk ke **satu** akaun Buffer. Sistem hanya hantar untuk klien yang Buffer organization-nya kelihatan dalam akaun tu; klien lain dilangkau dengan amaran (tiada post tersalah akaun). Jadi untuk cara A:
   - paling lancar: channel klien diletakkan dalam Buffer yang akaun anda boleh akses (contohnya Buffer berbayar agensi, atau klien jemput anda ke Buffer mereka). Sila semak pelan Buffer yang membenarkan ini; pelan percuma tiada ahli pasukan;
@@ -74,6 +74,16 @@ Kod sama, dua tempat jalan. Pilih ikut siapa pegang akaun Claude dan Buffer.
 - Rangkaian cloud environment mesti benarkan `uploads.buffer.com` (muat naik gambar/video ke Buffer) dan `www.googleapis.com` jika guna media Google Drive.
 - Sistem semak akaun Buffer sebelum hantar. Kalau connector log masuk ke Buffer klien lain, tiada apa dihantar.
 - Boleh juga jalan di laptop/PC (bukan cloud) dengan cara yang sama; jadual automatik hanya jalan bila komputer hidup.
+
+## Dua dashboard
+
+| | Dashboard pasukan | Dashboard klien |
+|---|---|---|
+| Untuk | Tim agensi sahaja | Setiap klien, bisnes mereka sahaja |
+| Isi | Semua klien, status, draf, post gagal dan ralat, kalendar | Views & followers, post sudah keluar dan akan datang, perkara yang klien perlu buat |
+| Dikemaskini | Setiap Isnin dan bila diminta | Setiap Isnin dan bila diminta |
+
+Klien tidak nampak klien lain atau masalah teknikal. Jangan hantar dashboard pasukan kepada klien. Dashboard klien dikongsi melalui link claude.ai (anda yang kongsi) atau dihantar sebagai fail HTML.
 
 ## Had yang perlu diketahui
 

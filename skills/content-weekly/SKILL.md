@@ -23,6 +23,6 @@ This often runs with nobody watching. Do not ask questions; make sensible choice
 8. Next client.
 
 After all clients:
-- Refresh the dashboard: `node .autopilot/dashboard.mjs` (agency: `node .autopilot/dashboard.mjs clients --out dashboard.html`), then update the phone view as in the /content-dashboard skill (skip silently if the artifact tools are unavailable).
+- Refresh both dashboards as in /content-dashboard: the team dashboard (`node .autopilot/dashboard.mjs clients --out dashboard.html` in an agency workspace, else `node .autopilot/dashboard.mjs`) and the client dashboards (`node .autopilot/dashboard.mjs --client clients`, or `--client .`), then update their phone artifacts (skip silently if the artifact tools are unavailable).
 - In a cloud session, push to the branch you were given.
 - Final reply: one short block per client, the same as its report.
