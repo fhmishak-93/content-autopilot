@@ -23,6 +23,7 @@ done
 cp "$KIT/scripts/postiz.mjs" "$WS/.autopilot/postiz.mjs"
 cp "$KIT/scripts/dashboard.mjs" "$WS/.autopilot/dashboard.mjs"
 cp "$KIT/scripts/drive.mjs" "$WS/.autopilot/drive.mjs"
+cp "$KIT/scripts/buffer.mjs" "$WS/.autopilot/buffer.mjs"
 cp "$KIT/scripts/schedule-local.sh" "$WS/.autopilot/schedule-local.sh"
 cp "$KIT/scripts/schedule-windows.ps1" "$WS/.autopilot/schedule-windows.ps1"
 cp "$KIT/VERSION" "$WS/.autopilot/VERSION"

@@ -133,7 +133,7 @@ function readWorkspace(dir, now) {
   if (stats.approved) flag('warn', `${stats.approved} approved tapi belum dihantar (/content-publish)`);
   if (brandFilled && channels.length && !stats.next7) flag('warn', 'Tiada post untuk 7 hari akan datang');
   const waitMedia = posts.filter((p) => p.needsMedia && ['draft', 'approved', 'failed'].includes(p.status) && (!p.date || p.date >= now)).length;
-  if (waitMedia) flag('warn', `${waitMedia} post menunggu media di Drive`);
+  if (waitMedia) flag("warn", `${waitMedia} post menunggu media`);
   if (hasDrive && bank && !bank.unused) flag('warn', 'Media bank Drive kosong (semua dah diguna)');
   const aErr = Object.entries(analytics?.channels || {}).filter(([, v]) => v.error).map(([k]) => k);
   if (aErr.length) flag('warn', `Analitik gagal: ${aErr.join(', ')}`);
@@ -164,7 +164,7 @@ const LEVEL = { ok: 'Lancar', warn: 'Perlu tindakan', bad: 'Masalah' };
 function render(root, list, now, note) {
   const tot = (k) => list.reduce((a, w) => a + w.stats[k], 0);
   const withA = list.filter((w) => w.analytics);
-  const aTot = (k) => (withA.length ? withA.reduce((a, w) => a + (w.analytics.totals?.[k] || 0), 0) : null);
+  const aTot = (k) => { const v = withA.map((w) => w.analytics.totals?.[k]).filter((x) => x !== null && x !== undefined); return v.length ? v.reduce((a, b) => a + Number(b), 0) : null; };
   const aDays = withA[0]?.analytics.days || 30;
   const perChannel = (w, k) => Object.entries(w.analytics?.channels || {})
     .filter(([, v]) => v[k] !== null && v[k] !== undefined)
@@ -261,7 +261,7 @@ ${failedHtml}
 <section><h2>Kalendar 14 hari</h2>
 <div class="legend"><span><i style="background:var(--ok)"></i>Dijadual</span><span><i style="background:var(--accent)"></i>Approved</span><span><i style="background:var(--warn)"></i>Draf</span><span><i style="background:var(--bad)"></i>Gagal</span></div><br>
 <div class="cal">${cal}</div></section>
-<p class="muted">Views & followers dari analitik Postiz (${aDays} hari terakhir, dikemaskini setiap larian mingguan). Halakan tetikus pada angka untuk pecahan ikut platform. Cara setiap platform mengira berbeza; anggap angka ini sebagai anggaran.</p>
+<p class="muted">Views & followers dari analitik ${esc(withA[0]?.analytics.source === 'buffer' ? 'Buffer' : 'Postiz')} (${aDays} hari terakhir, dikemaskini setiap larian mingguan). Jika followers tiada, sumber tak memberi angka itu. Halakan tetikus pada angka untuk pecahan ikut platform. Cara setiap platform mengira berbeza; anggap angka ini sebagai anggaran.</p>
 <p class="muted">Halaman ini statik. Jana semula: <code>node .autopilot/dashboard.mjs</code> atau /content-dashboard. Ia juga dijana semula setiap larian mingguan.</p>
 </main></body></html>`;
 }

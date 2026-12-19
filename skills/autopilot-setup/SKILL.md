@@ -25,16 +25,17 @@ Fill every section of `brand.md`. Show a short summary and ask for corrections o
 - `cadence.postsPerWeek`, `cadence.days`, `cadence.time` (24h, local time).
 - `approval`: `manual` (default - someone sets status to approved before anything goes out) or `auto` (posts go straight to the scheduler). Recommend `manual` for the first month.
 
-## Step 4 - Connect Postiz
-1. The user (or client) signs in to Postiz (postiz.com, or their self-hosted Postiz) and connects each social account there (Instagram, Facebook, TikTok, LinkedIn, X, YouTube, Threads...). Social logins happen in Postiz, never here.
-2. In Postiz: Settings -> Public API -> copy the API key.
-3. Ask the user to paste it into the `.env` file themselves (`POSTIZ_API_KEY=...`). Do NOT ask them to paste it in chat, and never read or print `.env`.
-   - Cloud session: instead of `.env`, the key is saved as a network secret for host `api.postiz.com` (header Authorization). Use the credential tool if you have one.
-   - Self-hosted Postiz: set `postiz.baseUrl` to their backend URL (often `https://their-domain/api`).
-4. Run `node .autopilot/postiz.mjs channels --write`. It tests the key and saves the connected channels into the config. If it fails with 401, the key is wrong; if no channels, they still need to connect accounts in Postiz.
-5. Show the channel names saved (e.g. `instagram`, `facebook`, `tiktok`). These names are what posts use in `channels: [...]`.
+## Step 4 - Connect Buffer
+1. The user (or client) signs up at buffer.com (the free plan has 3 channels) and connects each social account there: Instagram, Facebook, TikTok, LinkedIn, X, YouTube, Threads... Social logins happen in Buffer, never here.
+2. In Claude: Settings -> Connectors -> **Buffer** -> Connect, and log in with the same Buffer account. No API key is needed.
+   Check that the Buffer tools are available in this session (`get_account`). If not, ask the user to connect it and restart Claude Code.
+3. Call `get_account`. If there are several organizations, ask which one this business uses. Save in `autopilot.config.json`: `"publisher": "buffer"`, `"buffer": {"organizationId": "...", "organizationName": "..."}`, and the timezone from the account if the config has none.
+4. Call `list_channels` for that organization. For every channel that is not disconnected, add to `channels` a short key (the service name, e.g. `instagram`, `tiktok`; a second account of the same service gets `-2`):
+   `"tiktok": {"channelId": "<id>", "service": "tiktok", "name": "<displayName>"}`.
+   These keys are what posts use in `channels: [...]`. Show the user the list.
+5. Tell the user the free-plan limits from `get_account` (`limits.channels`, `limits.scheduledPosts`): with 10 scheduled posts at a time, the weekly run schedules about one week ahead.
 
-If the user does not want Postiz: set `publisher` to `composio` (use the connected Composio tools to post) or `manual` (posts stay as ready-to-copy files). Everything else works the same.
+Other publishers: `postiz` (set `postiz.baseUrl`, put `POSTIZ_API_KEY` in `.env`, run `node .autopilot/postiz.mjs channels --write`) or `manual` (posts stay as ready-to-copy files). Everything else works the same.
 
 ## Step 4b - Media bank (Google Drive)
 Photos and videos are made outside this system and shared through Google Drive.
@@ -45,8 +46,8 @@ Photos and videos are made outside this system and shared through Google Drive.
 No Drive? Skip: posts are then text-only or use files put in the `media/` folder.
 
 ## Step 5 - Test
-- Write one post with `/content-create` logic: status `approved`, date tomorrow at the configured time, one channel.
-- Run `node .autopilot/postiz.mjs publish --dry-run`, show the result, then ask: "Nak saya hantar post ujian ini ke Postiz sekarang?" Only send on a clear yes. After sending, ask them to check the Postiz calendar; they can delete it there.
+- Write one post with `/content-create` logic: status `approved`, date tomorrow at the configured time, one channel (with media if that channel needs it).
+- Run `node .autopilot/buffer.mjs plan` and show what would be sent, then ask: "Nak saya jadualkan post ujian ini di Buffer sekarang?" Only send on a clear yes, following /content-publish. Then ask them to check the Buffer queue; they can delete it there before it goes out.
 
 ## Step 6 - Turn on the weekly autopilot
 Ask where this runs, then:
