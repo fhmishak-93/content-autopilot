@@ -5,6 +5,7 @@
   "publisher": "buffer",
   "approval": "manual",
   "cadence": {
+    "mode": "monthly",
     "postsPerWeek": 5,
     "days": ["mon", "tue", "wed", "thu", "fri"],
     "time": "09:00"

@@ -11,6 +11,7 @@
 //
 // Channels live in autopilot.config.json -> channels.<key> = { channelId, service, name }.
 
+import './ws.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ensureLocal } from './drive.mjs';

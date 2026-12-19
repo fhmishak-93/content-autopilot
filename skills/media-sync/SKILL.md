@@ -5,6 +5,8 @@ description: Sync the client's Google Drive media bank - list new and unused pho
 
 # Media bank (Google Drive)
 
+**Which client.** In an agency workspace (a `clients/` folder exists), work in one client folder `clients/<slug>/` (from the user's words; ask if unclear): all paths below are inside it, and every `node .autopilot/...` command gets `--ws clients/<slug>`.
+
 Media is produced outside this system (designer, Canva, video editor, the client's phone) and dropped into Google Drive. This skill only reads it.
 
 ## Add or change a Drive folder

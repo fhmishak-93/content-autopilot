@@ -14,6 +14,7 @@
 // Base URL: postiz.baseUrl in autopilot.config.json (default https://api.postiz.com).
 // Self-hosted Postiz: use your backend URL, e.g. https://postiz.yourdomain.com/api
 
+import './ws.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ensureLocal } from './drive.mjs';

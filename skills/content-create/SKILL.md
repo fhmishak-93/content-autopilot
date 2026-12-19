@@ -5,6 +5,8 @@ description: Write ready-to-publish social media posts from the latest content p
 
 # Create posts
 
+**Which client.** In an agency workspace (a `clients/` folder exists), work in one client folder `clients/<slug>/` (from the user's words; ask if unclear): all paths below are inside it, and every `node .autopilot/...` command gets `--ws clients/<slug>`.
+
 1. Read `brand.md`, `autopilot.config.json` and the newest `content/plan-*.md` (or use the user's topic).
    If `media.driveFolders` is set: run `node .autopilot/drive.mjs index` and read `media/drive-index.json` (the media bank).
 2. For each plan row with no post file yet, write `content/posts/<YYYY-MM-DD>-<HHMM>-<short-slug>.md`:

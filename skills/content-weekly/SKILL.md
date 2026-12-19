@@ -1,21 +1,28 @@
 ---
 name: content-weekly
-description: The weekly autopilot run - plan next week, write all posts, and (in auto approval mode) schedule them. Runs headless from cron, Windows Task Scheduler or a Claude Code scheduled task, or on demand.
+description: The weekly autopilot run - top up Buffer with the client's approved posts, attach media that arrived in Drive, refresh analytics, the dashboard and the report. In weekly cadence mode it also plans and writes next week. Runs headless from cron, Windows Task Scheduler or a Claude Code scheduled task, or on demand.
 ---
 
 # Weekly autopilot
 
 This often runs with nobody watching. Do not ask questions; make sensible choices and write them down.
 
-1. Read `autopilot.config.json`. If `brand.md` is empty or no channels are configured, write `reports/weekly-<date>.md` saying setup is incomplete and stop.
-2. Do `/content-plan` for next week (skip if that week's plan file already exists).
-3. Do `/content-create` for that plan (it syncs the Drive media bank first when one is configured). Also re-check older posts that are waiting for media: if new files in Drive now fit, attach them.
-4. If `approval` is `auto`: do `/content-publish`.
-   If `manual`: do not publish. Also publish any older posts that someone already set to `approved` and that have not been sent.
-5. Write `reports/weekly-<YYYY-MM-DD>.md`: posts written, posts waiting for approval, posts scheduled, failures, and the exact next action for the owner.
-6. Analytics (a failure here never stops the run):
+**Which clients.** In an agency workspace (a `clients/` folder exists), do steps 1-8 for **every** folder in `clients/` (skip names starting with `_`), one after another, running every script with `--ws clients/<slug>`. A problem with one client is written into that client's report and never stops the others. In a single-client workspace, do it once and leave `--ws` out.
+
+1. Read `autopilot.config.json`. If `brand.md` is empty or no channels are configured, write `reports/weekly-<date>.md` saying setup is incomplete and go to the next client.
+2. Content, by `cadence.mode` (missing means `monthly`):
+   - `monthly`: write nothing new; the month is prepared and approved with `/content-month`. If next month has no posts yet and today is the 20th or later, put "Mula sediakan konten bulan depan (/content-month)" at the top of the report.
+   - `weekly`: do `/content-plan` for next week (skip if that plan exists), then `/content-create`.
+3. Media: if `media.driveFolders` is set, run `node .autopilot/drive.mjs index`. Posts that are waiting for media (`visual:` brief, empty `media`): if a new file in the bank fits, attach it as `drive:<id>`.
+4. Publish (top-up): do `/content-publish`. It sends only `approved` posts and stops at Buffer's scheduled-post limit, so each week the queue is filled up again with the next approved posts. In `weekly` mode with `approval: auto`, the posts written in step 2 are already approved; with `manual`, they wait for the client.
+5. Analytics (a failure here never stops the run):
    - `buffer`: call `get_aggregated_post_metrics` for the last 30 days, once per channel in the config (`channelIds: [id]`). Then `node .autopilot/buffer.mjs save-analytics '{"days":30,"channels":{"<key>":{"impressions":N,"reach":N,"postCount":N}}}'` with the numbers Buffer returned (leave out what it did not return; never invent).
    - `postiz`: `node .autopilot/postiz.mjs analytics --days 30`.
-7. Refresh the dashboard: `node .autopilot/dashboard.mjs`, then update the phone view as in the /content-dashboard skill (skip silently if the artifact tools are unavailable).
-8. If this folder is a git repo: `git add content reports` and commit `content: weekly run <date>`. In a cloud session, push to the branch you were given.
-9. Final reply: the same short summary as the report.
+6. Write `reports/weekly-<YYYY-MM-DD>.md`: scheduled this run, approved posts still waiting for room in Buffer, posts waiting for media (with their briefs), posts waiting for the client's approval, failures, and the exact next action for the owner.
+7. If this folder is a git repo: `git add` the content, reports and proposals and commit `content: weekly run <date>`.
+8. Next client.
+
+After all clients:
+- Refresh the dashboard: `node .autopilot/dashboard.mjs` (agency: `node .autopilot/dashboard.mjs clients --out dashboard.html`), then update the phone view as in the /content-dashboard skill (skip silently if the artifact tools are unavailable).
+- In a cloud session, push to the branch you were given.
+- Final reply: one short block per client, the same as its report.

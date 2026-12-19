@@ -9,4 +9,5 @@ This folder is a Content Autopilot workspace for one business.
 - Media (photos, videos) is made outside this system and read from Google Drive (`media.driveFolders`, index in `media/drive-index.json`). Posts reference it as `drive:<fileId>`.
 - Posts go out only through /content-publish (Buffer connector by default). Never publish a post whose status is not `approved`.
 - Secrets live in `.env` only. Never print, commit or copy the API key.
-- Skills: /autopilot-setup, /content-weekly, /content-plan, /content-create, /content-publish, /content-report, /content-dashboard, /media-sync.
+- Monthly cycle: /content-month prepares a month, writes the client proposal (`proposals/`), applies revisions and, on the client's OK, approves and schedules it.
+- Skills: /autopilot-setup, /content-month, /content-weekly, /content-plan, /content-create, /content-publish, /content-report, /content-dashboard, /media-sync.

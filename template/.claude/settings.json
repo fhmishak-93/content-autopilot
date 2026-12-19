@@ -5,6 +5,7 @@
       "Bash(node .autopilot/dashboard.mjs:*)",
       "Bash(node .autopilot/drive.mjs:*)",
       "Bash(node .autopilot/buffer.mjs:*)",
+      "Bash(node .autopilot/proposal.mjs:*)",
       "Bash(curl --fail-with-body -X PUT:*)",
       "mcp__Buffer",
       "mcp__claude_ai_Buffer",

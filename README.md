@@ -31,44 +31,50 @@ Claude akan temubual bisnes (10 minit), sambungkan Buffer, uji satu post, dan hi
 ## Aliran kerja
 
 ```
-  SEKALI SAHAJA                     SETIAP MINGGU (automatik, Isnin 8:45 pagi)
-  ─────────────                     ──────────────────────────────────────────
-  1. Pasang (link)                  /content-weekly
-  2. /autopilot-setup                 ├─ /content-plan    → content/plan-2027-W02.md
-     ├─ brand.md (temubual)           ├─ /content-create  → content/posts/*.md (draft)
-     ├─ sambung Buffer                └─ laporan          → reports/weekly-*.md
-     ├─ uji 1 post
-     └─ hidupkan jadual              ANDA / KLIEN (5 minit)
-                                       semak draf → "approve semua" → /content-publish
-                                                                  → Buffer jadualkan & post
+  SEKALI SAHAJA            SETIAP BULAN (agensi, 2-3 hari)            SETIAP ISNIN (automatik)
+  ─────────────            ───────────────────────────────            ────────────────────────
+  1. Pasang (link)         /content-month                             /content-weekly
+  2. /autopilot-setup        ├─ rancang & tulis ±20 post (draft)        ├─ isi semula Buffer (had 10)
+     ├─ brand.md             ├─ cadangan → proposals/2027-01.html       ├─ padankan media baru dari Drive
+     ├─ sambung Buffer       ├─ klien balas ikut nombor post            ├─ statistik & dashboard
+     ├─ uji 1 post           └─ klien OK → approve semua → Buffer       └─ laporan → reports/weekly-*.md
+     └─ hidupkan jadual
 
-  SETIAP BULAN: /content-report → reports/report-2027-01.md (untuk klien / invois)
+  HUJUNG BULAN: /content-report → reports/report-2027-01.md (untuk klien / invois)
 ```
+
+Panduan penuh (peranan, garis masa bulanan, dua cara setup): [WORKFLOW.md](WORKFLOW.md).
 
 | Arahan | Fungsi |
 |---|---|
 | `/autopilot-setup` | Setup pertama: profil brand, Buffer, channel, jadual |
-| `/content-weekly` | Larian mingguan penuh (yang dijadualkan automatik) |
-| `/content-plan` | Rancang post minggu depan |
+| `/content-month` | Kitaran bulanan: sediakan sebulan, jana cadangan untuk klien, pembetulan ikut nombor, dan bila OK terus jadualkan |
+| `/content-weekly` | Larian mingguan automatik: isi semula Buffer, media baru, statistik, dashboard |
+| `/content-plan` | Rancang post (sebulan atau seminggu) |
 | `/content-create` | Tulis semua caption dari plan, atau dari topik yang anda beri |
 | `/content-publish` | Hantar semua post `approved` ke Buffer |
 | `/content-report` | Laporan bulanan untuk klien |
 | `/content-dashboard` | Dashboard semua klien dalam satu halaman |
 | `/media-sync` | Semak media baru / belum guna dalam Google Drive klien |
 
-**Approval:** `"approval": "manual"` (default) — tiada apa keluar sebelum ditanda `approved`. Tukar ke `"auto"` bila klien dah yakin, dan sistem jalan 100% sendiri.
+**Approval:** klien approve sekali sebulan melalui cadangan bulanan; tiada apa keluar sebelum ditanda `approved`. Mahu cara mingguan lama? `"cadence": {"mode": "weekly"}`, dan `"approval": "auto"` untuk jalan 100% sendiri.
 
 ---
 
-## 3 cara guna
+## 2 cara setup
 
-**Had pelan percuma Buffer:** 3 channel dan 10 post terjadual pada satu masa. Sistem menjadualkan lebih kurang seminggu ke hadapan, jadi had ni cukup untuk 1 klien dengan 5 post seminggu. Setiap klien ada **akaun Buffer sendiri**. Connector Buffer dalam satu Claude hanya log masuk ke satu Buffer pada satu masa, jadi jalankan workspace setiap klien dalam Claude yang disambung ke Buffer klien tu (biasanya Claude klien sendiri). Sistem semak akaun sebelum hantar.
-
-| Situasi | Di mana | Jadual automatik |
+| | **A. Cloud agensi** | **B. Cloud klien** |
 |---|---|---|
-| **Anda urus banyak klien** dari PC sendiri | `~/ContentAutopilot/<klien>/` — satu folder satu klien | cron (Mac/Linux) atau Task Scheduler (Windows), satu jadual setiap folder |
-| **Pasang di laptop/PC klien** | `~/ContentAutopilot/<bisnes>/` di komputer klien, guna Claude klien | Sama, di komputer klien (komputer mesti hidup waktu jadual) |
-| **Cloud** (claude.ai/code) | Satu repo GitHub peribadi untuk setiap klien | Scheduled task di Claude Code dengan prompt `/content-weekly` — jalan walaupun komputer tutup |
+| Pasang | `init.sh --agency` (Claude ikut INSTALL.md bila anda kata "untuk agensi") | `init.sh` biasa |
+| Repo | Satu repo GitHub peribadi agensi, setiap klien `clients/<nama>/` | Satu repo untuk klien tu sahaja |
+| Akaun Claude | Agensi | Klien (agensi diberi akses) |
+| Jadual | Satu scheduled task `/content-weekly` untuk semua klien | Scheduled task dalam claude.ai klien |
+| Buffer | Connector Claude agensi mesti boleh nampak Buffer setiap klien, atau ditukar ikut klien (lihat WORKFLOW.md) | Connector Claude klien → Buffer klien, terus jalan |
+| Dashboard | Semua klien dalam satu halaman | Satu klien |
+
+Kedua-dua cara juga boleh jalan di laptop/PC (cron atau Task Scheduler), tapi hanya bila komputer hidup. Di cloud, benarkan `uploads.buffer.com` (dan `www.googleapis.com` untuk Drive) dalam rangkaian environment.
+
+**Had pelan percuma Buffer:** 3 channel dan 10 post terjadual pada satu masa. Bulan ±20 post masuk berperingkat: 10 bila klien OK, baki diisi setiap Isnin. Sistem semak akaun Buffer sebelum hantar, jadi post tak akan tersalah akaun.
 
 Buffer disambung melalui connector Claude (login sekali, tiada key). Kunci lain (Google API, Postiz jika digunakan) disimpan dalam `.env` dan tidak pernah di-commit.
 
@@ -115,13 +121,16 @@ Dashboard dijana semula setiap kali larian mingguan siap. Tak perlukan server at
 ├─ .env                      GOOGLE_API_KEY dll. (rahsia)
 ├─ content/
 │  ├─ ideas.md               (pilihan) idea klien, diguna dulu
-│  ├─ plan-2027-W02.md
+│  ├─ plan-2027-01.md
 │  └─ posts/2027-01-06-0900-tips-jaga-kulit.md
+├─ proposals/                2027-01.html (cadangan bulanan untuk klien) + 2027-01.txt (WhatsApp)
 ├─ media/                    drive-index.json (bank media Drive) + fail local
 ├─ reports/
-├─ .autopilot/               buffer.mjs, drive.mjs, dashboard.mjs + skrip jadual
-└─ .claude/skills/           6 skill
+├─ .autopilot/               buffer.mjs, drive.mjs, proposal.mjs, dashboard.mjs + skrip jadual
+└─ .claude/skills/           9 skill
 ```
+
+Cara A (agensi): fail di atas berada dalam `clients/<nama>/`, manakala `.autopilot/`, `.claude/` dan `CLAUDE.md` di root repo (sekali untuk semua klien).
 
 Format satu post:
 
@@ -148,6 +157,12 @@ node .autopilot/buffer.mjs plan               # lihat apa yang akan dihantar ke 
 node .autopilot/postiz.mjs status             # kiraan post ikut status
 node .autopilot/dashboard.mjs                 # jana dashboard.html
 node .autopilot/drive.mjs index               # senarai media dalam Google Drive
+node .autopilot/proposal.mjs 2027-01          # jana cadangan bulanan untuk klien
+
+# Cara A (agensi): tambah --ws untuk pilih klien, dan dashboard semua klien
+node .autopilot/buffer.mjs --ws clients/kedai-kek plan
+node .autopilot/dashboard.mjs clients --out dashboard.html
+bash .autopilot/init.sh --add-client klinik-gigi
 ```
 
 Postiz (pilihan): set `"publisher": "postiz"`, letak `POSTIZ_API_KEY` dalam `.env`, kemudian:

@@ -5,6 +5,8 @@ description: Monthly client report - what was planned, written, approved and pub
 
 # Monthly report
 
+**Which client.** In an agency workspace (a `clients/` folder exists), work in one client folder `clients/<slug>/` (from the user's words; ask if unclear): all paths below are inside it, and every `node .autopilot/...` command gets `--ws clients/<slug>`.
+
 1. Period: last calendar month unless the user gives one.
 2. Read every file in `content/posts/` dated in that period. Count by `status`, by channel, by pillar. List failures.
 3. If `publisher` is `buffer`, call `get_aggregated_post_metrics` for the period (per channel) and say these are Buffer figures. If `publisher` is `postiz`, run `node .autopilot/postiz.mjs analytics --days <days in the period>` and use `reports/analytics.json`: total views and new followers, and per channel. Say these are Postiz figures and each platform counts differently.

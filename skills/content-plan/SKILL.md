@@ -5,6 +5,8 @@ description: Plan the next week (or a given period) of social media posts for th
 
 # Plan content
 
+**Which client.** In an agency workspace (a `clients/` folder exists), work in one client folder `clients/<slug>/` (from the user's words; ask if unclear): all paths below are inside it, and every `node .autopilot/...` command gets `--ws clients/<slug>`.
+
 1. Read `brand.md` and `autopilot.config.json`. If `brand.md` is still mostly empty, stop and suggest `/autopilot-setup`.
 2. Period: next Monday-Sunday unless the user gives one. Use the config timezone.
 3. Look at the last 4 weeks of `content/posts/` (titles, pillars, hooks) so you do not repeat topics, and at any notes the user left in `content/ideas.md` (use those first).

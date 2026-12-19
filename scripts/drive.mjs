@@ -9,6 +9,7 @@
 // Key: GOOGLE_API_KEY in .env (Google Cloud API key with the Drive API enabled).
 // Posts use a Drive file as   media: [drive:<fileId>]   - it is downloaded at publish time.
 
+import './ws.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';

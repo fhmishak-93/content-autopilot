@@ -5,6 +5,8 @@ description: Send every approved post in content/posts/ to the scheduler (Buffer
 
 # Publish approved posts
 
+**Which client.** In an agency workspace (a `clients/` folder exists), work on one client folder (from the user's words, or every client in a scheduled run); all paths are inside it and every script gets `--ws clients/<slug>`, e.g. `node .autopilot/buffer.mjs --ws clients/<slug> plan`.
+
 Read `publisher` in `autopilot.config.json`, then follow that section. Only posts with `status: approved` are ever sent. Nothing sent to a social network can be unsent, so never send anything else.
 
 ## publisher: buffer (default)
@@ -16,7 +18,7 @@ Buffer is reached through the **Buffer connector** in Claude (tools named like `
    - `waiting`: posts that need media first (leave them; list them for the user);
    - `problems`: posts to fix (caption too long for X, unknown channel, missing media file). Fix what you can in the post file and run `plan` again.
 2. Manual run: show a short summary (how many posts, which channels, dates) and proceed if the user asked to publish. Scheduled run: proceed.
-3. Buffer's free plan allows **10 scheduled posts** at a time (`limits.scheduledPosts` from `get_account`). If the jobs would go over, send the earliest ones first and leave the rest `approved`; they go on a later run.
+3. **Room in Buffer (top-up).** Buffer limits how many posts can wait in the queue (`limits.scheduledPosts` from `get_account`; 10 on the free plan). Call `list_posts` for this organization with status `scheduled` and count them. Room = limit - scheduled. Send only that many jobs, earliest first; the rest stay `approved` and go on the next run (the weekly run tops the queue up). Count by Buffer posts, one per channel. If room is 0, send nothing and report "Buffer penuh, sambung minggu depan".
 4. For each job, in date order:
    a. Media: for each file in `media`, call `upload_asset` with `organizationId` and `file: {name, size}` (exact `size` from the plan). Then send the bytes to the returned upload URL:
       `curl --fail-with-body -X PUT --data-binary "@<path>" "<upload url>"` (Windows PowerShell: `Invoke-RestMethod -Method Put -InFile "<path>" -Uri "<upload url>"`).
